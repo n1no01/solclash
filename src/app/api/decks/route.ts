@@ -25,7 +25,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Provjeri da li igrač posjeduje dovoljan broj kopija svake karte u kolekciji
   const ownedRows = await sql`
     SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
   `;

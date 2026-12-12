@@ -36,7 +36,7 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
     name: 'SolClash Overlord Pack',
     priceSol: 0.15,
     cardCount: 5,
-    description: '5 cards per pack: 3 Rare+ cards and higher Epic/Legendary odds.',
+    description: '5 cards per pack: 3 Rare+ cards and boosted Epic & Legendary drop rates.',
     guaranteedSlots: [
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
@@ -47,10 +47,7 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
   },
 ];
 
-function pickWeightedRarity(
-  allowed: Rarity[],
-  weights: Record<Rarity, number>
-): Rarity {
+function pickWeightedRarity(allowed: Rarity[], weights: Record<Rarity, number>): Rarity {
   const pool = allowed.map((r) => ({ rarity: r, weight: Math.max(0, weights[r] ?? 0) }));
   const total = pool.reduce((acc, item) => acc + item.weight, 0);
   if (total <= 0) return allowed[0];

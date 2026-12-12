@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { buildStarterDeck, CARDS_DATABASE } from '@/data/cards';
-import { BoardCard, CardData } from '../types/game';
-import { resolveBattleRound, toBoardCard } from '../lib/BattleEngine';
+import { BoardCard, CardData } from '@/types/game';
+import { resolveBattleRound, toBoardCard } from '@/lib/BattleEngine';
 import { Card } from '@/components/Card';
 import {
   Swords,
@@ -23,11 +23,24 @@ const MAX_ROUNDS = 6;
 
 interface BattleArenaProps {
   walletAddress: string | null;
+  activeDeckCards?: CardData[];
+  activeDeckName?: string;
   onDisconnectOrExit: () => void;
+}
+
+function shuffleCards(cards: CardData[]): CardData[] {
+  const copy = [...cards];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = ({
   walletAddress,
+  activeDeckCards,
+  activeDeckName,
   onDisconnectOrExit,
 }) => {
   const [playerLp, setPlayerLp] = useState(MAX_LP);
@@ -56,7 +69,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [gameOver, setGameOver] = useState<string | null>(null);
 
   const startNewGame = useCallback(() => {
-    const pDeck = buildStarterDeck();
+    const pDeck =
+      activeDeckCards && activeDeckCards.length === 20
+        ? shuffleCards(activeDeckCards)
+        : buildStarterDeck();
     const aDeck = buildStarterDeck();
     setPlayerHand(pDeck.slice(0, 5));
     setPlayerDeck(pDeck.slice(5));
@@ -71,7 +87,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     setSelectedHandIdx(null);
     setInspectedCard(pDeck[0]);
     setBattleLog('Round 1: Deploy up to 3 cards across the lanes and hit BATTLE!');
-  }, []);
+  }, [activeDeckCards]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -161,21 +177,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     ? `${walletAddress.slice(0, 4)}...${walletAddress.slice(-4)}`
     : 'GUEST MODE';
 
+  const currentDeckList =
+    activeDeckCards && activeDeckCards.length === 20 ? activeDeckCards : CARDS_DATABASE;
+
   return (
     <main className="h-screen w-screen overflow-hidden bg-[#07090f] text-zinc-100 flex flex-col justify-between p-3 md:p-4 select-none relative">
-      {/* Subtle Ambient Background Glow */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-32 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
       </div>
 
-      {/* TOP BAR */}
       <header className="relative z-10 flex items-center justify-between bg-zinc-900/75 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-2">
         <div className="flex items-center gap-3 md:gap-5">
           <button
             onClick={onDisconnectOrExit}
             className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/10 transition cursor-pointer"
-            title="Back to Lobby"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Lobby</span>
@@ -186,7 +202,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             SOLCLASH
           </div>
 
-          {/* OPPONENT LP */}
           <div className="flex items-center gap-3 bg-black/50 border border-rose-500/20 px-3.5 py-1.5 rounded-xl">
             <Heart className="w-5 h-5 text-rose-500 fill-rose-500 shrink-0" />
             <span className="text-zinc-400 font-bold text-xs tracking-wider hidden md:inline">
@@ -204,7 +219,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </div>
 
-        {/* RIGHT CONTROLS */}
         <div className="flex items-center gap-2">
           <div className="hidden xl:flex items-center gap-1.5 bg-violet-500/10 border border-violet-400/25 text-violet-200 px-3 py-1.5 rounded-xl text-xs font-mono">
             <Wallet className="w-3.5 h-3.5 text-violet-400" />
@@ -217,13 +231,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
           <button
             onClick={() => {
-              setSelectedCatalogCard(CARDS_DATABASE[0]);
+              setSelectedCatalogCard(currentDeckList[0]);
               setShowCatalog(true);
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-200 transition cursor-pointer"
           >
             <BookOpen className="w-4 h-4 text-violet-400" />
-            <span className="hidden sm:inline">Starter Deck</span> ({CARDS_DATABASE.length})
+            <span className="hidden sm:inline">{activeDeckName || 'Starter Deck'}</span> (
+            {currentDeckList.length})
           </button>
 
           <button
@@ -236,11 +251,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </header>
 
-      {/* MAIN WORKSPACE */}
       <div className="relative z-10 flex-1 flex gap-4 my-2.5 overflow-hidden">
-        {/* LEFT ARENA */}
         <section className="flex-1 flex flex-col items-center justify-center gap-2.5 bg-zinc-900/40 backdrop-blur-md border border-white/10 rounded-3xl p-3">
-          {/* Enemy Slots */}
           <div className="grid grid-cols-3 gap-3 sm:gap-6 md:gap-8">
             {aiBoard.map((card, idx) => (
               <div
@@ -258,7 +270,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             ))}
           </div>
 
-          {/* Center Clash Bar */}
           <div className="w-full max-w-2xl flex items-center justify-between gap-4 bg-black/65 backdrop-blur-md border border-white/10 px-4 py-2 rounded-2xl min-h-[50px]">
             <p className="text-xs text-zinc-300 truncate flex-1">{battleLog}</p>
             <button
@@ -271,7 +282,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </button>
           </div>
 
-          {/* Player Slots */}
           <div className="grid grid-cols-3 gap-3 sm:gap-6 md:gap-8">
             {playerBoard.map((card, idx) => (
               <div
@@ -297,7 +307,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </section>
 
-        {/* RIGHT CARD INSPECTOR */}
         <aside className="hidden lg:flex w-80 bg-zinc-900/70 backdrop-blur-xl border border-white/10 rounded-3xl p-4 flex-col items-center justify-between shrink-0">
           <div className="w-full flex items-center justify-between text-xs font-bold text-zinc-400 border-b border-white/10 pb-2.5">
             <span className="flex items-center gap-1.5 tracking-wider uppercase">
@@ -314,7 +323,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           {inspectedCard ? (
             <div className="flex flex-col items-center gap-3 my-auto w-full">
               <Card card={inspectedCard} size="lg" />
-
               <div className="w-full bg-black/55 border border-white/10 rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-zinc-400">Element</span>
@@ -337,7 +345,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </aside>
       </div>
 
-      {/* BOTTOM BAR: Player LP & Hand */}
       <footer className="relative z-10 bg-zinc-900/75 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-2 flex flex-col md:flex-row items-center justify-between gap-2.5">
         <div className="flex items-center gap-3 bg-black/50 border border-emerald-500/20 px-4 py-1.5 rounded-xl">
           <Heart className="w-5 h-5 text-emerald-400 fill-emerald-400 shrink-0" />
@@ -356,7 +363,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </span>
         </div>
 
-        {/* Player Hand */}
         <div className="flex items-center gap-2 md:gap-2.5">
           {playerHand.map((card, idx) => (
             <Card
@@ -376,14 +382,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </footer>
 
-      {/* MODAL: Starter Deck Catalog */}
       {showCatalog && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center z-50 p-4 md:p-6">
           <div className="bg-zinc-900 border border-white/15 rounded-3xl max-w-6xl w-full h-[86vh] flex flex-col p-6 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-white/10 shrink-0">
               <div>
                 <h2 className="text-xl font-black text-white">
-                  SolClash Starter Deck ({CARDS_DATABASE.length} Cards)
+                  {activeDeckName || 'Starter Deck'} ({currentDeckList.length} Cards)
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   Click any card to inspect full artwork and effect mechanics.
@@ -416,9 +421,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
 
               <div className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pr-2">
-                {CARDS_DATABASE.map((card) => (
+                {currentDeckList.map((card, idx) => (
                   <div
-                    key={card.id}
+                    key={`${card.id}-${idx}`}
                     onClick={() => setSelectedCatalogCard(card)}
                     className={`flex flex-col items-center p-2.5 rounded-2xl border transition cursor-pointer
                       ${
@@ -440,7 +445,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       )}
 
-      {/* GAME OVER MODAL */}
       {gameOver && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
           <div className="bg-zinc-900 border border-white/15 p-8 rounded-3xl text-center max-w-md w-full space-y-4 shadow-2xl">

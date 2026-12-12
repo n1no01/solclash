@@ -1,14 +1,24 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
+import { address, lamports } from '@solana/kit';
+import { getTransferSolInstruction } from '@solana-program/system';
+import { client } from '@/providers/providers';
 import { BOOSTER_PACKS, BoosterPackConfig } from '@/data/packs';
 import { CardData } from '@/types/game';
 import { Card } from './Card';
 import { Package, X, Sparkles } from 'lucide-react';
 
+const LAMPORTS_PER_SOL = 1_000_000_000n;
+
+function toLamportsBigInt(solAmount: number): bigint {
+  const whole = Math.trunc(solAmount);
+  const frac = solAmount - whole;
+  return BigInt(whole) * LAMPORTS_PER_SOL + BigInt(Math.round(frac * Number(LAMPORTS_PER_SOL)));
+}
+
 interface BoosterPacksModalProps {
+  walletAddress: string | null;
   onClose: () => void;
   onPackOpened: (
     pulledCards: CardData[],
@@ -17,47 +27,60 @@ interface BoosterPacksModalProps {
 }
 
 export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
+  walletAddress,
   onClose,
   onPackOpened,
 }) => {
-  const { connection } = useConnection();
-  const { publicKey, sendTransaction } = useWallet();
-
   const [buyingPackId, setBuyingPackId] = useState<'standard' | 'elite' | null>(null);
   const [revealedCards, setRevealedCards] = useState<CardData[] | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
 
   const handleBuyPack = async (pack: BoosterPackConfig) => {
     setStatusText(null);
-    if (!publicKey) {
-      setStatusText('Please connect your Solana wallet first.');
+    if (!walletAddress) {
+      setStatusText('Connect your Solana wallet first to buy a booster pack.');
       return;
     }
 
     const treasury = process.env.NEXT_PUBLIC_TREASURY_WALLET;
     if (!treasury) {
-      setStatusText('Treasury wallet is not configured in .env.local.');
+      setStatusText('NEXT_PUBLIC_TREASURY_WALLET is not set in .env.local.');
       return;
     }
 
     setBuyingPackId(pack.id);
     try {
-      const tx = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey: publicKey,
-          toPubkey: new PublicKey(treasury),
-          lamports: Math.round(pack.priceSol * LAMPORTS_PER_SOL),
-        })
-      );
+      const amountLamports = toLamportsBigInt(pack.priceSol);
+      const signer = (client as unknown as { wallet?: { signer?: unknown } }).wallet?.signer;
 
-      const signature = await sendTransaction(tx, connection);
-      await connection.confirmTransaction(signature, 'confirmed');
+      if (!signer) {
+        setStatusText('Active wallet signer not ready. Please reconnect your wallet.');
+        return;
+      }
+
+      const transferIx = getTransferSolInstruction({
+        source: signer as never,
+        destination: address(treasury),
+        amount: lamports(amountLamports),
+      });
+
+      const txResult = await (
+        client as unknown as {
+          sendTransaction: (ixs: unknown[]) => Promise<{ context?: { signature?: string } }>;
+        }
+      ).sendTransaction([transferIx]);
+
+      const signature = txResult?.context?.signature;
+      if (!signature) {
+        setStatusText('Could not retrieve transaction signature.');
+        return;
+      }
 
       const res = await fetch('/api/packs/open', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          wallet: publicKey.toBase58(),
+          wallet: walletAddress,
           packId: pack.id,
           txSignature: signature,
         }),
@@ -65,13 +88,13 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
-        setStatusText(data.error ?? 'Could not verify pack reward.');
+        setStatusText(data.error ?? 'Failed to claim pack cards.');
       } else {
         setRevealedCards(data.pulledCards);
         onPackOpened(data.pulledCards, data.collection);
       }
-    } catch {
-      setStatusText('Transaction cancelled or failed.');
+    } catch (err) {
+      setStatusText(err instanceof Error ? err.message : 'Transaction failed or was cancelled.');
     } finally {
       setBuyingPackId(null);
     }
@@ -140,7 +163,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
                   className="w-full bg-gradient-to-r from-violet-500 to-emerald-400 hover:brightness-110 disabled:opacity-50 text-zinc-950 font-black py-2.5 rounded-xl text-sm transition cursor-pointer"
                 >
                   {buyingPackId === pack.id
-                    ? 'Confirming on Solana...'
+                    ? 'Sending on Solana...'
                     : `Buy Pack (${pack.priceSol} SOL)`}
                 </button>
               </div>

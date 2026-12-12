@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
+import { createSolanaRpc, signature } from '@solana/kit';
 import { sql } from '@/lib/db';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
+
+const LAMPORTS_PER_SOL = 1_000_000_000n;
+
+function toLamportsBigInt(solAmount: number): bigint {
+  const whole = Math.trunc(solAmount);
+  const frac = solAmount - whole;
+  return BigInt(whole) * LAMPORTS_PER_SOL + BigInt(Math.round(frac * Number(LAMPORTS_PER_SOL)));
+}
+
+interface ParsedTransferInstruction {
+  program?: string;
+  parsed?: {
+    type?: string;
+    info?: {
+      source?: string;
+      destination?: string;
+      lamports?: number | string | bigint;
+    };
+  };
+}
 
 export async function POST(req: NextRequest) {
   const { wallet, packId, txSignature } = (await req.json()) as {
@@ -33,27 +53,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Treasury wallet not configured' }, { status: 500 });
   }
 
-  const connection = new Connection(rpcUrl, 'confirmed');
-  const parsedTx = await connection.getParsedTransaction(txSignature, {
-    maxSupportedTransactionVersion: 0,
-    commitment: 'confirmed',
-  });
+  const rpc = createSolanaRpc(rpcUrl);
+  const txInfo = await rpc
+    .getTransaction(signature(txSignature), {
+      encoding: 'jsonParsed',
+      maxSupportedTransactionVersion: 0,
+      commitment: 'confirmed',
+    })
+    .send();
 
-  if (!parsedTx || parsedTx.meta?.err) {
+  if (!txInfo || txInfo.meta?.err) {
     return NextResponse.json({ error: 'Transaction not found or failed on-chain' }, { status: 400 });
   }
 
-  const expectedLamports = BigInt(Math.round(pack.priceSol * LAMPORTS_PER_SOL));
-  const treasuryPubkey = new PublicKey(treasuryAddress).toBase58();
+  const expectedLamports = toLamportsBigInt(pack.priceSol);
+  const instructions = txInfo.transaction.message.instructions as unknown as readonly ParsedTransferInstruction[];
 
-  const transferOk = parsedTx.transaction.message.instructions.some((ix) => {
-    if ('parsed' in ix && ix.program === 'system' && ix.parsed?.type === 'transfer') {
+  const transferOk = instructions.some((ix) => {
+    if (ix.program === 'system' && ix.parsed?.type === 'transfer') {
       const info = ix.parsed.info;
-      const sentLamports = BigInt(info?.lamports ?? 0);
+      const sent = BigInt(info?.lamports ?? 0);
       return (
         info?.source === wallet &&
-        info?.destination === treasuryPubkey &&
-        sentLamports >= expectedLamports
+        info?.destination === treasuryAddress &&
+        sent >= expectedLamports
       );
     }
     return false;

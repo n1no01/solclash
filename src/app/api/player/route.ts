@@ -8,14 +8,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Wallet address is required' }, { status: 400 });
   }
 
-  // Kreiraj igrača ako ne postoji
   await sql`
     INSERT INTO players (wallet_address)
     VALUES (${wallet})
     ON CONFLICT (wallet_address) DO NOTHING
   `;
 
-  // Ako igrač nema nijednu kartu u kolekciji, dodijeli mu Starter Deck (po 1 kopija svake karte)
   const existingCards = await sql`
     SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
   `;
@@ -30,7 +28,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Ako nema nijedan špil, kreiraj default Starter Deck
   let decks = await sql`
     SELECT id, name, card_ids, is_active, created_at
     FROM decks
