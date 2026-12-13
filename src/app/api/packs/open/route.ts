@@ -1,15 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSolanaRpc, signature } from '@solana/kit';
+import { createSolanaRpc, isAddress, signature } from '@solana/kit';
 import { sql } from '@/lib/db';
+import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
-
-const LAMPORTS_PER_SOL = 1_000_000_000n;
-
-function toLamportsBigInt(solAmount: number): bigint {
-  const whole = Math.trunc(solAmount);
-  const frac = solAmount - whole;
-  return BigInt(whole) * LAMPORTS_PER_SOL + BigInt(Math.round(frac * Number(LAMPORTS_PER_SOL)));
-}
 
 interface ParsedTransferInstruction {
   program?: string;
@@ -23,15 +16,23 @@ interface ParsedTransferInstruction {
   };
 }
 
+const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function POST(req: NextRequest) {
-  const { wallet, packId, txSignature } = (await req.json()) as {
-    wallet: string;
-    packId: 'standard' | 'elite';
-    txSignature: string;
-  };
+  let body: { wallet?: string; packId?: 'standard' | 'elite'; txSignature?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const { wallet, packId, txSignature } = body;
 
   if (!wallet || !packId || !txSignature) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+  }
+  if (!SIGNATURE_RE.test(txSignature)) {
+    return NextResponse.json({ error: 'Invalid transaction signature' }, { status: 400 });
   }
 
   const pack = BOOSTER_PACKS.find((p) => p.id === packId);
@@ -39,82 +40,101 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid pack type' }, { status: 400 });
   }
 
-  const alreadyUsed = await sql`
-    SELECT tx_signature FROM pack_purchases WHERE tx_signature = ${txSignature}
-  `;
-  if (alreadyUsed.length > 0) {
-    return NextResponse.json({ error: 'Transaction already claimed' }, { status: 409 });
-  }
-
-  const treasuryAddress = process.env.NEXT_PUBLIC_TREASURY_WALLET;
+  const treasuryAddress = (process.env.TREASURY_WALLET ?? process.env.NEXT_PUBLIC_TREASURY_WALLET ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '');
   const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? 'https://api.devnet.solana.com';
-
-  if (!treasuryAddress) {
-    return NextResponse.json({ error: 'Treasury wallet not configured' }, { status: 500 });
+  if (!isAddress(treasuryAddress)) {
+    return NextResponse.json({ error: 'Treasury wallet is missing or invalid' }, { status: 500 });
   }
 
-  const rpc = createSolanaRpc(rpcUrl);
-  const txInfo = await rpc
-    .getTransaction(signature(txSignature), {
-      encoding: 'jsonParsed',
-      maxSupportedTransactionVersion: 0,
-      commitment: 'confirmed',
-    })
-    .send();
+  try {
+    const alreadyUsed = await sql`
+      SELECT tx_signature FROM pack_purchases WHERE tx_signature = ${txSignature}
+    `;
+    if (alreadyUsed.length > 0) {
+      return NextResponse.json({ error: 'Transaction already claimed' }, { status: 409 });
+    }
 
-  if (!txInfo || txInfo.meta?.err) {
-    return NextResponse.json({ error: 'Transaction not found or failed on-chain' }, { status: 400 });
-  }
+    const rpc = createSolanaRpc(rpcUrl);
+    // The RPC node may need a moment before it can serve a just-confirmed transaction.
+    let txInfo = null;
+    for (let attempt = 0; attempt < 6 && !txInfo; attempt++) {
+      if (attempt > 0) await sleep(1000);
+      txInfo = await rpc
+        .getTransaction(signature(txSignature), {
+          encoding: 'jsonParsed',
+          maxSupportedTransactionVersion: 1,
+          commitment: 'confirmed',
+        })
+        .send();
+    }
 
-  const expectedLamports = toLamportsBigInt(pack.priceSol);
-  const instructions = txInfo.transaction.message.instructions as unknown as readonly ParsedTransferInstruction[];
-
-  const transferOk = instructions.some((ix) => {
-    if (ix.program === 'system' && ix.parsed?.type === 'transfer') {
-      const info = ix.parsed.info;
-      const sent = BigInt(info?.lamports ?? 0);
-      return (
-        info?.source === wallet &&
-        info?.destination === treasuryAddress &&
-        sent >= expectedLamports
+    if (!txInfo || txInfo.meta?.err) {
+      return NextResponse.json(
+        { error: 'Transaction not found or failed on-chain' },
+        { status: 400 }
       );
     }
-    return false;
-  });
 
-  if (!transferOk) {
-    return NextResponse.json(
-      { error: `Payment verification failed. Expected at least ${pack.priceSol} SOL to treasury.` },
-      { status: 400 }
-    );
-  }
+    const expectedLamports = solToLamports(pack.priceSol);
+    const instructions = txInfo.transaction.message
+      .instructions as unknown as readonly ParsedTransferInstruction[];
 
-  const pulledCards = rollBoosterPack(packId);
-  const pulledIds = pulledCards.map((c) => c.id);
+    const transferOk = instructions.some((ix) => {
+      if (ix.program === 'system' && ix.parsed?.type === 'transfer') {
+        const info = ix.parsed.info;
+        const sent = BigInt(info?.lamports ?? 0);
+        return (
+          info?.source === wallet &&
+          info?.destination === treasuryAddress &&
+          sent >= expectedLamports
+        );
+      }
+      return false;
+    });
 
-  await sql`
-    INSERT INTO players (wallet_address)
-    VALUES (${wallet})
-    ON CONFLICT (wallet_address) DO NOTHING
-  `;
+    if (!transferOk) {
+      return NextResponse.json(
+        {
+          error: `Payment verification failed. Expected at least ${pack.priceSol} SOL to treasury.`,
+        },
+        { status: 400 }
+      );
+    }
 
-  for (const cardId of pulledIds) {
-    await sql`
-      INSERT INTO player_cards (wallet_address, card_id, quantity)
-      VALUES (${wallet}, ${cardId}, 1)
-      ON CONFLICT (wallet_address, card_id)
-      DO UPDATE SET quantity = player_cards.quantity + 1
+    const pulledCards = rollBoosterPack(packId);
+    const pulledIds = pulledCards.map((c) => c.id);
+
+    // One atomic transaction: claiming the signature (PRIMARY KEY) and granting the cards
+    // succeed or fail together, so a replayed/racing request can never be rewarded twice.
+    try {
+      await sql.transaction([
+        sql`INSERT INTO players (wallet_address) VALUES (${wallet}) ON CONFLICT (wallet_address) DO NOTHING`,
+        sql`INSERT INTO pack_purchases (tx_signature, wallet_address, pack_id, rewarded_card_ids)
+            VALUES (${txSignature}, ${wallet}, ${packId}, ${pulledIds})`,
+        ...pulledIds.map(
+          (cardId) => sql`
+            INSERT INTO player_cards (wallet_address, card_id, quantity)
+            VALUES (${wallet}, ${cardId}, 1)
+            ON CONFLICT (wallet_address, card_id)
+            DO UPDATE SET quantity = player_cards.quantity + 1`
+        ),
+      ]);
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        return NextResponse.json({ error: 'Transaction already claimed' }, { status: 409 });
+      }
+      throw err;
+    }
+
+    const collection = await sql`
+      SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
     `;
+
+    return NextResponse.json({ pulledCards, collection });
+  } catch (err) {
+    console.error('packs/open failed', err);
+    return NextResponse.json({ error: 'Could not verify the purchase. Try again.' }, { status: 502 });
   }
-
-  await sql`
-    INSERT INTO pack_purchases (tx_signature, wallet_address, pack_id, rewarded_card_ids)
-    VALUES (${txSignature}, ${wallet}, ${packId}, ${pulledIds})
-  `;
-
-  const collection = await sql`
-    SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
-  `;
-
-  return NextResponse.json({ pulledCards, collection });
 }

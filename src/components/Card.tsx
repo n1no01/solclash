@@ -9,7 +9,11 @@ interface CardProps {
   isSelected?: boolean;
   onClick?: () => void;
   onHover?: (card: CardData | BoardCard | null) => void;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'board' | 'hand';
+  /** Visual state used by the battle animation. */
+  anim?: 'deploy' | 'active' | 'hit' | 'destroyed' | null;
+  faceDown?: boolean;
+  className?: string;
 }
 
 const ELEMENT_STYLES: Record<
@@ -68,6 +72,9 @@ export const Card: React.FC<CardProps> = ({
   onClick,
   onHover,
   size = 'md',
+  anim = null,
+  faceDown = false,
+  className = '',
 }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imgError = failedSrc === card.image;
@@ -75,7 +82,6 @@ export const Card: React.FC<CardProps> = ({
   const currentAtk = 'currentAtk' in card ? card.currentAtk : card.atk;
   const isBoosted = currentAtk > card.atk;
   const hasShield = 'hasShield' in card && card.hasShield;
-  const isDestroyed = 'isDestroyed' in card && card.isDestroyed;
 
   const style = ELEMENT_STYLES[card.element] ?? ELEMENT_STYLES.DARK;
 
@@ -83,13 +89,39 @@ export const Card: React.FC<CardProps> = ({
     sm: 'w-28 h-40 p-1.5 rounded-xl',
     md: 'w-36 h-52 md:w-40 md:h-56 p-2 rounded-2xl',
     lg: 'w-64 h-88 p-2.5 rounded-2xl',
+    // Scale with the viewport height so the whole arena fits on one screen.
+    board: 'p-1.5 rounded-xl',
+    hand: 'p-1 rounded-lg',
   }[size];
+  const dynamicSize: React.CSSProperties | undefined =
+    size === 'board'
+      ? { width: 'clamp(5.5rem, 17vh, 9.5rem)', height: 'clamp(7.7rem, 23.8vh, 13.3rem)' }
+      : size === 'hand'
+        ? { width: 'clamp(4.2rem, 11.5vh, 6.8rem)', height: 'clamp(5.9rem, 16.1vh, 9.5rem)' }
+        : undefined;
+  
+  const animClass = anim
+    ? { deploy: 'card-deploy', active: 'card-active', hit: 'card-hit', destroyed: 'card-destroyed' }[anim]
+    : '';
+
+  if (faceDown) {
+    return (
+      <div
+        style={dynamicSize}
+        className={`${sizeClasses} ${className} relative border border-violet-400/40 bg-gradient-to-br from-violet-950 via-zinc-950 to-emerald-950 flex items-center justify-center ${animClass}`}
+      >
+        <div className="absolute inset-1.5 rounded-lg border border-white/10 bg-[repeating-linear-gradient(45deg,rgba(139,92,246,0.12)_0_6px,transparent_6px_12px)]" />
+        <Sparkles className="w-7 h-7 text-violet-300/60 relative" />
+      </div>
+    );
+  }
 
   return (
     <div
       onClick={onClick}
       onMouseEnter={() => onHover?.(card)}
-      className={`group relative bg-gradient-to-b ${style.bg} border ${style.border} ${style.glow}
+      style={dynamicSize}
+      className={`${animClass} ${className} group relative bg-gradient-to-b ${style.bg} border ${style.border} ${style.glow}
         ${sizeClasses} flex flex-col justify-between select-none transition-all duration-200 backdrop-blur-md
         ${onClick ? 'cursor-pointer' : ''}
         ${
@@ -99,14 +131,13 @@ export const Card: React.FC<CardProps> = ({
               ? 'hover:-translate-y-1.5 hover:border-white/40'
               : ''
         }
-        ${isDestroyed ? 'opacity-25 grayscale scale-95' : 'opacity-100'}
       `}
     >
       {/* Top Header: Name & Shield */}
       <div className="flex items-center justify-between gap-1.5 bg-black/55 border border-white/10 rounded-lg px-2 py-1">
         <span
           className={`font-bold text-white truncate ${
-            size === 'lg' ? 'text-sm' : size === 'md' ? 'text-xs' : 'text-[11px]'
+            size === 'lg' ? 'text-sm' : size === 'md' ? 'text-xs' : size === 'hand' ? 'text-[9px]' : 'text-[11px]'
           }`}
         >
           {card.name}
@@ -137,7 +168,7 @@ export const Card: React.FC<CardProps> = ({
         )}
 
         {/* Effect Tag */}
-        {card.effect.type !== 'NONE' && (
+        {card.effect.type !== 'NONE' && size !== 'hand' && (
           <span
             className={`absolute bottom-1.5 left-1.5 rounded-md border font-bold tracking-wide uppercase backdrop-blur-sm ${
               style.badge
@@ -160,16 +191,16 @@ export const Card: React.FC<CardProps> = ({
       </div>
 
       {/* Bottom Stats Bar: Element + ATK */}
-      <div className="flex items-center justify-between bg-black/65 border border-white/10 rounded-lg px-2.5 py-1">
+      <div className="flex items-center justify-between gap-2 bg-black/65 border border-white/10 rounded-lg px-2.5 py-1">
         <span
-          className={`font-semibold tracking-wider uppercase text-zinc-400 ${
+          className={`${size === 'hand' ? 'hidden' : ''} font-semibold tracking-wider uppercase text-zinc-400 ${
             size === 'lg' ? 'text-[11px]' : 'text-[9px]'
           }`}
         >
           {card.element}
         </span>
         <div className="flex items-baseline gap-1 font-mono font-black">
-          <span className="text-[9px] text-zinc-500">ATK</span>
+          <span className={`text-[9px] text-zinc-500 ${size === 'hand' ? 'hidden' : ''}`}>ATK</span>
           <span
             className={`${
               isBoosted ? 'text-emerald-400' : 'text-white'

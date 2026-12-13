@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { MAX_COPIES_PER_DECK } from '@/data/cards';
 
 const MAX_DECKS = 5;
 const DECK_SIZE = 20;
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
   const { wallet, deckId, name, cardIds, setActive } = body as {
     wallet: string;
     deckId?: number;
@@ -39,6 +45,12 @@ export async function POST(req: NextRequest) {
   }
 
   for (const [cardId, qty] of neededCount.entries()) {
+    if (qty > MAX_COPIES_PER_DECK) {
+      return NextResponse.json(
+        { error: `A deck can contain at most ${MAX_COPIES_PER_DECK} copies of the same card.` },
+        { status: 400 }
+      );
+    }
     if ((ownedMap.get(cardId) ?? 0) < qty) {
       return NextResponse.json(
         { error: `You do not own enough copies of card ${cardId}.` },
@@ -48,14 +60,20 @@ export async function POST(req: NextRequest) {
   }
 
   if (deckId) {
-    if (setActive) {
+    const mine = await sql`SELECT is_active FROM decks WHERE id = ${deckId} AND wallet_address = ${wallet}`;
+    if (mine.length === 0) {
+      return NextResponse.json({ error: 'Deck not found' }, { status: 404 });
+    }
+    // Never leave the player without an active deck: keep the flag if this is the active one.
+    const makeActive = Boolean(setActive) || Boolean(mine[0].is_active);
+    if (makeActive) {
       await sql`UPDATE decks SET is_active = FALSE WHERE wallet_address = ${wallet}`;
     }
     await sql`
       UPDATE decks
       SET name = ${name.trim().slice(0, 32)},
           card_ids = ${cardIds},
-          is_active = ${Boolean(setActive)}
+          is_active = ${makeActive}
       WHERE id = ${deckId} AND wallet_address = ${wallet}
     `;
   } else {

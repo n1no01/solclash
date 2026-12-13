@@ -10,12 +10,26 @@ export function toBoardCard(card: CardData): BoardCard {
   };
 }
 
+export type StepKind = 'effect' | 'strike' | 'clash' | 'tie' | 'shield';
+
+/** One visible moment of a round, with a full snapshot of both boards after it happened. */
+export interface BattleStep {
+  kind: StepKind;
+  col: number; // 0..2
+  text: string;
+  playerBoard: (BoardCard | null)[];
+  aiBoard: (BoardCard | null)[];
+  playerLpDelta: number; // LP change caused by THIS step
+  aiLpDelta: number;
+}
+
 export interface RoundResult {
   playerBoard: (BoardCard | null)[];
   aiBoard: (BoardCard | null)[];
   playerLpDelta: number;
   aiLpDelta: number;
   logs: string[];
+  steps: BattleStep[];
 }
 
 export function resolveBattleRound(
@@ -28,6 +42,26 @@ export function resolveBattleRound(
   let playerLpDelta = 0;
   let aiLpDelta = 0;
   const logs: string[] = [];
+  const steps: BattleStep[] = [];
+  const clone = (b: (BoardCard | null)[]) => b.map((c) => (c ? { ...c } : null));
+  const addStep = (
+    kind: StepKind,
+    col: number,
+    text: string,
+    playerDelta: number,
+    aiDelta: number
+  ) => {
+    logs.push(text);
+    steps.push({
+      kind,
+      col,
+      text,
+      playerBoard: clone(pBoard),
+      aiBoard: clone(aiBoard),
+      playerLpDelta: playerDelta,
+      aiLpDelta: aiDelta,
+    });
+  };
 
   // PHASE 1: Effects trigger left-to-right (Column 0, 1, 2)
   for (let col = 0; col < 3; col++) {
@@ -38,7 +72,7 @@ export function resolveBattleRound(
       applyEffect(pCard, pBoard, aiBoard, col, true, (pDelta, aiDelta, msg) => {
         playerLpDelta += pDelta;
         aiLpDelta += aiDelta;
-        if (msg) logs.push(msg);
+        if (msg) addStep('effect', col, msg, pDelta, aiDelta);
       });
     }
 
@@ -46,7 +80,7 @@ export function resolveBattleRound(
       applyEffect(aiCard, aiBoard, pBoard, col, false, (aiDelta, pDelta, msg) => {
         playerLpDelta += pDelta;
         aiLpDelta += aiDelta;
-        if (msg) logs.push(msg);
+        if (msg) addStep('effect', col, msg, pDelta, aiDelta);
       });
     }
   }
@@ -58,10 +92,10 @@ export function resolveBattleRound(
 
     if (pCard && !aiCard) {
       aiLpDelta -= pCard.currentAtk;
-      logs.push(`[C${col + 1}] ${pCard.name} strikes directly (-${pCard.currentAtk} LP)`);
+      addStep('strike', col, `${pCard.name} strikes directly!`, 0, -pCard.currentAtk);
     } else if (!pCard && aiCard) {
       playerLpDelta -= aiCard.currentAtk;
-      logs.push(`[C${col + 1}] Enemy ${aiCard.name} strikes directly (-${aiCard.currentAtk} LP)`);
+      addStep('strike', col, `Enemy ${aiCard.name} strikes directly!`, -aiCard.currentAtk, 0);
     } else if (pCard && aiCard) {
       if (pCard.currentAtk > aiCard.currentAtk) {
         const diff = pCard.currentAtk - aiCard.currentAtk;
@@ -70,10 +104,10 @@ export function resolveBattleRound(
 
         if (aiCard.hasShield) {
           aiCard.hasShield = false;
-          logs.push(`[C${col + 1}] ${pCard.name} breaks ${aiCard.name}'s Shield (-${diff + pierce} LP)`);
+          addStep('shield', col, `${pCard.name} breaks ${aiCard.name}'s Shield`, 0, -(diff + pierce));
         } else {
           aiCard.isDestroyed = true;
-          logs.push(`[C${col + 1}] ${pCard.name} destroys ${aiCard.name} (-${diff + pierce} LP)`);
+          addStep('clash', col, `${pCard.name} destroys ${aiCard.name}`, 0, -(diff + pierce));
         }
       } else if (aiCard.currentAtk > pCard.currentAtk) {
         const diff = aiCard.currentAtk - pCard.currentAtk;
@@ -82,10 +116,10 @@ export function resolveBattleRound(
 
         if (pCard.hasShield) {
           pCard.hasShield = false;
-          logs.push(`[C${col + 1}] ${aiCard.name} breaks your Shield (-${diff + pierce} LP)`);
+          addStep('shield', col, `${aiCard.name} breaks your Shield`, -(diff + pierce), 0);
         } else {
           pCard.isDestroyed = true;
-          logs.push(`[C${col + 1}] ${aiCard.name} destroys your ${pCard.name} (-${diff + pierce} LP)`);
+          addStep('clash', col, `${aiCard.name} destroys your ${pCard.name}`, -(diff + pierce), 0);
         }
       } else {
         if (!pCard.hasShield) pCard.isDestroyed = true;
@@ -94,12 +128,12 @@ export function resolveBattleRound(
         if (!aiCard.hasShield) aiCard.isDestroyed = true;
         else aiCard.hasShield = false;
 
-        logs.push(`[C${col + 1}] Tie! Both cards fall.`);
+        addStep('tie', col, 'Tie! Equal ATK, both cards fall.', 0, 0);
       }
     }
   }
 
-  return { playerBoard: pBoard, aiBoard, playerLpDelta, aiLpDelta, logs };
+  return { playerBoard: pBoard, aiBoard, playerLpDelta, aiLpDelta, logs, steps };
 }
 
 function applyEffect(

@@ -19,7 +19,7 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
     name: 'SolClash Standard Pack',
     priceSol: 0.05,
     cardCount: 5,
-    description: '5 cards per pack: 4 Common cards + 1 Rare or higher guaranteed.',
+    description: '5 cards per pack: 4 Common + 1 Rare or higher guaranteed.',
     guaranteedSlots: [
       { allowedRarities: ['COMMON'], weights: { COMMON: 100, RARE: 0, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['COMMON'], weights: { COMMON: 100, RARE: 0, EPIC: 0, LEGENDARY: 0 } },
@@ -36,7 +36,7 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
     name: 'SolClash Overlord Pack',
     priceSol: 0.15,
     cardCount: 5,
-    description: '5 cards per pack: 3 Rare+ cards and boosted Epic & Legendary drop rates.',
+    description: '5 cards per pack: 3 Rare+ and boosted Epic & Legendary odds.',
     guaranteedSlots: [
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },

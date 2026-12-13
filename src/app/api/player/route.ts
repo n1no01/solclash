@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
-import { CARDS_DATABASE } from '@/data/cards';
+import { STARTER_COLLECTION, starterDeckIds } from '@/data/cards';
 
 export async function GET(req: NextRequest) {
   const wallet = req.nextUrl.searchParams.get('wallet')?.trim();
@@ -19,13 +19,14 @@ export async function GET(req: NextRequest) {
   `;
 
   if (existingCards.length === 0) {
-    for (const card of CARDS_DATABASE) {
-      await sql`
-        INSERT INTO player_cards (wallet_address, card_id, quantity)
-        VALUES (${wallet}, ${card.id}, 1)
-        ON CONFLICT (wallet_address, card_id) DO NOTHING
-      `;
-    }
+    await sql.transaction(
+      Object.entries(STARTER_COLLECTION).map(
+        ([cardId, qty]) => sql`
+          INSERT INTO player_cards (wallet_address, card_id, quantity)
+          VALUES (${wallet}, ${cardId}, ${qty})
+          ON CONFLICT (wallet_address, card_id) DO NOTHING`
+      )
+    );
   }
 
   let decks = await sql`
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
   `;
 
   if (decks.length === 0) {
-    const defaultIds = CARDS_DATABASE.slice(0, 20).map((c) => c.id);
+    const defaultIds = starterDeckIds();
     await sql`
       INSERT INTO decks (wallet_address, name, card_ids, is_active)
       VALUES (${wallet}, 'Starter Deck', ${defaultIds}, TRUE)

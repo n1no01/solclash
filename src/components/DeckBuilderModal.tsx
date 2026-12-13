@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CARDS_DATABASE } from '@/data/cards';
+import React, { useMemo, useState } from 'react';
+import { CARDS_DATABASE, MAX_COPIES_PER_DECK } from '@/data/cards';
 import { Card } from './Card';
-import { X, Plus, Trash2, Check, Layers } from 'lucide-react';
+import { X, Plus, Trash2, Check, Layers, Search } from 'lucide-react';
+import type { CardData } from '@/types/game';
 
 export interface SavedDeck {
   id: number;
@@ -36,6 +37,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const [setActive, setSetActive] = useState<boolean>(decks[0]?.is_active ?? true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [rarity, setRarity] = useState<'ALL' | CardData['rarity']>('ALL');
+  const [ownedOnly, setOwnedOnly] = useState(false);
+  const [hover, setHover] = useState<{ card: CardData; x: number; y: number } | null>(null);
 
   const ownedMap = new Map<string, number>();
   for (const item of collection) {
@@ -46,6 +51,21 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   for (const id of selectedIds) {
     usedCountMap.set(id, (usedCountMap.get(id) ?? 0) + 1);
   }
+
+  const visibleCards = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return [...CARDS_DATABASE]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .filter((c) => rarity === 'ALL' || c.rarity === rarity)
+      .filter((c) => !q || c.name.toLowerCase().includes(q) || c.element.toLowerCase().includes(q) || c.effect.type.toLowerCase().replace('_', ' ').includes(q))
+      .filter((c) => !ownedOnly || (ownedMap.get(c.id) ?? 0) > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, rarity, ownedOnly, collection]);
+
+  const hoverProps = (card: CardData) => ({
+    onMouseMove: (e: React.MouseEvent) => setHover({ card, x: e.clientX, y: e.clientY }),
+    onMouseLeave: () => setHover(null),
+  });
 
   const selectDeckToEdit = (deck: SavedDeck) => {
     setEditingDeckId(deck.id);
@@ -75,6 +95,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     }
     const owned = ownedMap.get(cardId) ?? 0;
     const used = usedCountMap.get(cardId) ?? 0;
+    if (used >= MAX_COPIES_PER_DECK) {
+      setErrorMsg(`A deck can contain at most ${MAX_COPIES_PER_DECK} copies of the same card.`);
+      return;
+    }
     if (used >= owned) {
       setErrorMsg('You do not own additional copies of this card.');
       return;
@@ -172,15 +196,53 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         {/* Builder Content */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 overflow-hidden">
           {/* Left: Collection */}
-          <div className="lg:col-span-7 overflow-y-auto pr-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start">
-            {CARDS_DATABASE.map((card) => {
+          <div className="lg:col-span-7 flex flex-col min-h-0 gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[10rem]">
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search name, element, effect…"
+                  className="w-full bg-zinc-900 border border-white/15 rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-violet-400"
+                />
+              </div>
+              {(['ALL', 'COMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRarity(r)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    rarity === r
+                      ? 'bg-violet-500/25 border-violet-400 text-white'
+                      : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {r === 'ALL' ? 'All' : r[0] + r.slice(1).toLowerCase()}
+                </button>
+              ))}
+              <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ownedOnly}
+                  onChange={(e) => setOwnedOnly(e.target.checked)}
+                  className="accent-emerald-400"
+                />
+                Owned only
+              </label>
+            </div>
+          <div className="flex-1 overflow-y-auto pr-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start">
+            {visibleCards.length === 0 && (
+              <p className="col-span-full text-sm text-zinc-500 py-8 text-center">No cards match.</p>
+            )}
+            {visibleCards.map((card) => {
               const owned = ownedMap.get(card.id) ?? 0;
               const used = usedCountMap.get(card.id) ?? 0;
-              const remaining = Math.max(0, owned - used);
+              const remaining = Math.max(0, Math.min(owned, MAX_COPIES_PER_DECK) - used);
 
               return (
                 <div
                   key={card.id}
+                  {...hoverProps(card)}
                   onClick={() => remaining > 0 && addCard(card.id)}
                   className={`flex flex-col items-center p-2 rounded-2xl border transition ${
                     remaining > 0
@@ -193,11 +255,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     {card.name}
                   </span>
                   <span className="text-[10px] font-mono text-emerald-400">
-                    Avail: {remaining}/{owned}
+                    In deck {used}/{MAX_COPIES_PER_DECK} · Owned {owned}
                   </span>
                 </div>
               );
             })}
+          </div>
           </div>
 
           {/* Right: Current Deck (20 cards) */}
@@ -236,6 +299,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 return (
                   <div
                     key={`${id}-${idx}`}
+                    {...hoverProps(card)}
                     className="flex items-center justify-between bg-zinc-900/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs"
                   >
                     <span className="font-bold text-white truncate">
@@ -264,6 +328,20 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
           </div>
         </div>
       </div>
+      {hover && (
+        <div
+          className="pointer-events-none fixed z-[60] flex flex-col items-center gap-2 rounded-2xl bg-zinc-950/95 border border-white/15 p-3 shadow-2xl card-pop"
+          style={{
+            left: Math.min(hover.x + 24, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 300),
+            top: Math.max(8, Math.min(hover.y - 180, (typeof window !== 'undefined' ? window.innerHeight : 800) - 470)),
+          }}
+        >
+          <Card card={hover.card} size="lg" />
+          <p className="w-64 text-xs text-zinc-300 text-center leading-relaxed">
+            {hover.card.effect.description}
+          </p>
+        </div>
+      )}
     </div>
   );
 };

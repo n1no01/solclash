@@ -183,9 +183,30 @@ export const CARDS_DATABASE: CardData[] = [
   }
 ];
 
-// Identičan Starter Deck od 20 karata za svakog igrača, promiješan (Fisher-Yates shuffle)
+/** A deck may contain at most this many copies of the same card. */
+export const MAX_COPIES_PER_DECK = 2;
+
+/**
+ * Starting collection of a new player: Commons x2 and Rares x2 (no Epic/Legendary).
+ * Epics and Legendaries can only be obtained from booster packs.
+ */
+export const STARTER_COLLECTION: Record<string, number> = Object.fromEntries(
+  CARDS_DATABASE.filter((c) => c.rarity === 'COMMON' || c.rarity === 'RARE').map((c) => [c.id, 2])
+);
+
+/** The 20 card ids of the default starter deck (Commons x2 + the first Rares x2). */
+export function starterDeckIds(): string[] {
+  const commons = CARDS_DATABASE.filter((c) => c.rarity === 'COMMON');
+  const rares = CARDS_DATABASE.filter((c) => c.rarity === 'RARE');
+  const ids = [...commons, ...rares].flatMap((c) => [c.id, c.id]);
+  return ids.slice(0, 20);
+}
+
+// Shuffled starter deck, used by guests and by the AI opponent.
 export function buildStarterDeck(): CardData[] {
-  const deck = [...CARDS_DATABASE];
+  const deck = starterDeckIds()
+    .map((id) => CARDS_DATABASE.find((c) => c.id === id))
+    .filter((c): c is CardData => Boolean(c));
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
