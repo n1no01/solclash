@@ -9,6 +9,7 @@ import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import type { AppClient } from "@/providers/providers";
 import { Card } from '@/components/Card';
+import { SocialLinks } from '@/components/SocialLinks';
 import { CARDS_DATABASE } from "@/data/cards";
 import { CardData } from "@/types/game";
 import { Zap, Play, Layers, Swords, Sparkles, Package } from "lucide-react";
@@ -132,6 +133,7 @@ export default function HomePage() {
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <SocialLinks />
           {walletAddress && (
             <button
               onClick={() => setShowDeckBuilder(true)}
@@ -191,6 +193,8 @@ export default function HomePage() {
                 </>
               )}
             </div>
+
+            <SocialLinks variant="buttons" />
 
             <p className="text-xs text-zinc-500 h-4">
               {walletAddress
@@ -269,7 +273,10 @@ export default function HomePage() {
 
       <footer className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-2">
         <span>SolClash · Tactical card battler</span>
-        <span>Solana Kit · Neon Postgres</span>
+        <div className="flex items-center gap-3">
+          <SocialLinks />
+          <span>Solana Kit · Neon Postgres</span>
+        </div>
       </footer>
 
       {showDeckBuilder && walletAddress && (

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { BoardCard, CardData } from '@/types/game';
 import { Shield, Sparkles } from 'lucide-react';
+import { cardImageUrl } from '@/lib/cardImage';
 
 interface CardProps {
   card: CardData | BoardCard;
@@ -77,7 +78,8 @@ export const Card: React.FC<CardProps> = ({
   className = '',
 }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const imgError = failedSrc === card.image;
+  const imgSrc = cardImageUrl(card.image);
+  const imgError = failedSrc === imgSrc;
 
   const currentAtk = 'currentAtk' in card ? card.currentAtk : card.atk;
   const isBoosted = currentAtk > card.atk;
@@ -151,11 +153,11 @@ export const Card: React.FC<CardProps> = ({
 
       {/* Artwork Window */}
       <div className="relative flex-1 my-1.5 rounded-xl overflow-hidden bg-black/60 border border-white/10 flex items-center justify-center">
-        {!imgError && card.image ? (
+        {!imgError && imgSrc ? (
           <img
-            src={card.image}
+            src={imgSrc}
             alt={card.name}
-            onError={() => setFailedSrc(card.image)}
+            onError={() => setFailedSrc(imgSrc)}
             className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
