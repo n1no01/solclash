@@ -158,6 +158,33 @@ function applyEffect(
     case 'DRAIN':
       callback(source.effect.value, -source.effect.value, `${prefix} ${source.name} drains ${source.effect.value} LP`);
       break;
+    case 'WEAKEN': {
+      // Lowers the ATK of the opposing card in the same column. Shield does not stop it.
+      const foe = enemyBoard[col];
+      if (foe && !foe.isDestroyed) {
+        const before = foe.currentAtk;
+        foe.currentAtk = Math.max(0, foe.currentAtk - source.effect.value);
+        const lost = before - foe.currentAtk;
+        callback(0, 0, `${prefix} ${source.name} weakens ${foe.name} by -${lost} ATK`);
+      }
+      break;
+    }
+    case 'SYNERGY': {
+      // +value ATK for every OTHER living card of the same element on the same side.
+      const mates = allyBoard.filter(
+        (c) => c && c !== source && !c.isDestroyed && c.element === source.element
+      ).length;
+      if (mates > 0) {
+        const bonus = mates * source.effect.value;
+        source.currentAtk += bonus;
+        callback(
+          0,
+          0,
+          `${prefix} ${source.name} gains +${bonus} ATK from ${mates} ${source.element} ally${mates > 1 ? ' cards' : ''}`
+        );
+      }
+      break;
+    }
     case 'DESTROY_OPP':
       const target = enemyBoard[col];
       if (target && !target.isDestroyed) {

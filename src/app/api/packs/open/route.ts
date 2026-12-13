@@ -3,6 +3,7 @@ import { createSolanaRpc, isAddress, signature } from '@solana/kit';
 import { sql } from '@/lib/db';
 import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
+import { getSessionWallet, unauthorized } from '@/lib/auth';
 
 interface ParsedTransferInstruction {
   program?: string;
@@ -20,15 +21,18 @@ const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function POST(req: NextRequest) {
-  let body: { wallet?: string; packId?: 'standard' | 'elite'; txSignature?: string };
+  const wallet = getSessionWallet(req);
+  if (!wallet) return unauthorized();
+
+  let body: { packId?: 'standard' | 'elite'; txSignature?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const { wallet, packId, txSignature } = body;
+  const { packId, txSignature } = body;
 
-  if (!wallet || !packId || !txSignature) {
+  if (!packId || !txSignature) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
   if (!SIGNATURE_RE.test(txSignature)) {

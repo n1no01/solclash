@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { STARTER_COLLECTION, starterDeckIds } from '@/data/cards';
+import { getSessionWallet, unauthorized } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  const wallet = req.nextUrl.searchParams.get('wallet')?.trim();
-  if (!wallet) {
-    return NextResponse.json({ error: 'Wallet address is required' }, { status: 400 });
-  }
+  // The wallet comes from the signed session cookie, never from the query string.
+  const wallet = getSessionWallet(req);
+  if (!wallet) return unauthorized();
 
   await sql`
     INSERT INTO players (wallet_address)

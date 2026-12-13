@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { MAX_COPIES_PER_DECK } from '@/data/cards';
+import { getSessionWallet, unauthorized } from '@/lib/auth';
 
 const MAX_DECKS = 5;
 const DECK_SIZE = 20;
@@ -12,15 +13,16 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const { wallet, deckId, name, cardIds, setActive } = body as {
-    wallet: string;
+  const wallet = getSessionWallet(req);
+  if (!wallet) return unauthorized();
+  const { deckId, name, cardIds, setActive } = body as {
     deckId?: number;
     name: string;
     cardIds: string[];
     setActive?: boolean;
   };
 
-  if (!wallet || !name?.trim() || !Array.isArray(cardIds)) {
+  if (!name?.trim() || !Array.isArray(cardIds)) {
     return NextResponse.json({ error: 'Invalid deck payload' }, { status: 400 });
   }
 

@@ -1,6 +1,6 @@
 export type ElementType = 'FIRE' | 'WATER' | 'EARTH' | 'WIND' | 'LIGHT' | 'DARK';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
-export type EffectType = 'NONE' | 'BOOST_ALL' | 'DESTROY_OPP' | 'PIERCE' | 'HEAL' | 'DRAIN' | 'SHIELD';
+export type EffectType = 'NONE' | 'BOOST_ALL' | 'DESTROY_OPP' | 'PIERCE' | 'HEAL' | 'DRAIN' | 'SHIELD' | 'WEAKEN' | 'SYNERGY';
 
 export interface CardEffect {
   type: EffectType;

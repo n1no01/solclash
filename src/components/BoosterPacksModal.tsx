@@ -113,7 +113,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-xl font-black text-white">Solana Booster Packs</h2>
+            <h2 className="text-xl font-black text-white">SolClash Booster Packs</h2>
           </div>
           <button
             onClick={onClose}

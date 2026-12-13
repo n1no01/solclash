@@ -27,7 +27,7 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
       { allowedRarities: ['COMMON'], weights: { COMMON: 100, RARE: 0, EPIC: 0, LEGENDARY: 0 } },
       {
         allowedRarities: ['RARE', 'EPIC', 'LEGENDARY'],
-        weights: { COMMON: 0, RARE: 75, EPIC: 20, LEGENDARY: 5 },
+        weights: { COMMON: 0, RARE: 90, EPIC: 9.5, LEGENDARY: 0.5 },
       },
     ],
   },
@@ -40,9 +40,9 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
     guaranteedSlots: [
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
-      { allowedRarities: ['RARE', 'EPIC'], weights: { COMMON: 0, RARE: 70, EPIC: 30, LEGENDARY: 0 } },
-      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 0, EPIC: 75, LEGENDARY: 25 } },
-      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 0, EPIC: 65, LEGENDARY: 35 } },
+      { allowedRarities: ['RARE', 'EPIC'], weights: { COMMON: 0, RARE: 85, EPIC: 15, LEGENDARY: 0 } },
+      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 60, EPIC: 40, LEGENDARY: 0 } },
+      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 0, EPIC: 97, LEGENDARY: 3 } },
     ],
   },
 ];

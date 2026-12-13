@@ -62,7 +62,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'COMMON',
     image: '/cards/gale-falcon.webp',
-    effect: { type: 'BOOST_ALL', value: 250, description: 'Grants +250 ATK to all your cards on the field.' }
+    effect: { type: 'SYNERGY', value: 300, description: 'Gains +300 ATK for each other WIND card on your board.' }
   },
   {
     id: 'c08',
@@ -80,7 +80,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WATER',
     rarity: 'COMMON',
     image: '/cards/frost-archmage.webp',
-    effect: { type: 'DESTROY_OPP', value: 0, description: 'Freezes and shatters the opposing card in front of it.' }
+    effect: { type: 'WEAKEN', value: 600, description: 'Freezes the opposing card in this column, reducing its ATK by 600.' }
   },
   {
     id: 'c10',
@@ -130,11 +130,11 @@ export const CARDS_DATABASE: CardData[] = [
   {
     id: 'c15',
     name: 'Dune Colossus',
-    atk: 2300,
+    atk: 2100,
     element: 'EARTH',
     rarity: 'EPIC',
     image: '/cards/dune-colossus.webp',
-    effect: { type: 'NONE', value: 0, description: 'Massive base ATK built to overpower enemy lanes.' }
+    effect: { type: 'SYNERGY', value: 350, description: 'Gains +350 ATK for each other EARTH card on your board.' }
   },
   {
     id: 'c16',
@@ -143,7 +143,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'RARE',
     image: '/cards/tempest-striker.webp',
-    effect: { type: 'DESTROY_OPP', value: 0, description: 'Eliminates the opposing card in this column before clash.' }
+    effect: { type: 'WEAKEN', value: 800, description: 'A cutting gale reduces the ATK of the opposing card by 800 before combat.' }
   },
   {
     id: 'c17',
@@ -170,7 +170,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'FIRE',
     rarity: 'COMMON',
     image: '/cards/ember-imp.webp',
-    effect: { type: 'BOOST_ALL', value: 300, description: 'Boosts all friendly cards on the board by +300 ATK.' }
+    effect: { type: 'SYNERGY', value: 250, description: 'Gains +250 ATK for each other FIRE card on your board.' }
   },
   {
     id: 'c20',
@@ -180,26 +180,586 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'LEGENDARY',
     image: '/cards/crystal-wyrm.webp',
     effect: { type: 'SHIELD', value: 1, description: 'High ATK paired with a protective Shield.' }
-  }
+  },
+   {
+    id: 'c21',
+    name: 'Chronos Sentinel',
+    atk: 2000,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/chronos-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Time bends around its armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c22',
+    name: 'Solar Sovereign',
+    atk: 2550,
+    element: 'LIGHT',
+    rarity: 'LEGENDARY',
+    image: '/cards/solar-sovereign.webp',
+    effect: { type: 'BOOST_ALL', value: 450, description: 'The eclipse crowns your army: all your cards on the board gain +450 ATK.' }
+  },
+  {
+    id: 'c23',
+    name: 'Void Weaver',
+    atk: 1850,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/void-weaver.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'Tears a rift in space and destroys the opposing card in this column before combat.' }
+  },
+  {
+    id: 'c24',
+    name: 'Venom Stalker',
+    atk: 1850,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/venom-stalker.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'Its toxic bite withers the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c25',
+    name: 'Hex Cultist',
+    atk: 1450,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/hex-cultist.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Drains 300 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c26',
+    name: 'Magma Wyvern',
+    atk: 2150,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/magma-wyvern.webp',
+    effect: { type: 'PIERCE', value: 450, description: 'Molten breath deals +450 bonus LP damage when breaking through an enemy.' }
+  },
+  {
+    id: 'c27',
+    name: 'Frost Valkyrie',
+    atk: 1800,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/frost-valkyrie.webp',
+    effect: { type: 'HEAL', value: 700, description: 'Aurora light restores 700 LP to you before combat begins.' }
+  },
+  {
+    id: 'c28',
+    name: 'Ironclad Juggernaut',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/ironclad-juggernaut.webp',
+    effect: { type: 'NONE', value: 0, description: 'Brute force and heavy iron. No tricks, just raw power.' }
+  },
+  {
+    id: 'c29',
+    name: 'Cybernet Beast',
+    atk: 1650,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/cybernet-beast.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'Electrified claws deal +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c30',
+    name: 'Astral Phoenix',
+    atk: 2400,
+    element: 'FIRE',
+    rarity: 'LEGENDARY',
+    image: '/cards/astral-phoenix.webp',
+    effect: { type: 'HEAL', value: 1000, description: 'Reborn among the stars: restores 1000 LP to you before combat begins.' }
+  },
+  {
+    id: 'c31',
+    name: 'Moonlit Banshee',
+    atk: 1750,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/moonlit-banshee.webp',
+    effect: { type: 'DRAIN', value: 400, description: 'Her wail drains 400 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c32',
+    name: 'Abyssal Leviathan',
+    atk: 2600,
+    element: 'WATER',
+    rarity: 'LEGENDARY',
+    image: '/cards/abyssal-leviathan.webp',
+    effect: { type: 'PIERCE', value: 600, description: 'Rising from the deep, it deals +600 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c33',
+    name: 'Starlight Ranger',
+    atk: 1750,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/starlight-ranger.webp',
+    effect: { type: 'SYNERGY', value: 350, description: 'Her starlit volley chains with the wind: gains +350 ATK for each other WIND card on your board.' }
+  },
+  {
+    id: 'c34',
+    name: 'Ruin Goliath',
+    atk: 2150,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/ruin-goliath.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Ancient stone armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c35',
+    name: 'Storm Drake',
+    atk: 2100,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/storm-drake.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Lightning arcs through the defense: +400 bonus LP damage when breaking through an enemy.' }
+  },
+  {
+    id: 'c36',
+    name: 'Grave Warden',
+    atk: 1500,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/grave-warden.webp',
+    effect: { type: 'HEAL', value: 600, description: 'The lantern gathers lost souls and restores 600 LP to you before combat begins.' }
+  },
+  {
+    id: 'c37',
+    name: 'Prism Elemental',
+    atk: 1900,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/prism-elemental.webp',
+    effect: { type: 'BOOST_ALL', value: 350, description: 'Refracted light empowers your board: all your cards gain +350 ATK.' }
+  },
+  {
+    id: 'c38',
+    name: 'Iron Hydra',
+    atk: 1800,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/iron-hydra.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'Four furnace heads deal +300 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c39',
+    name: 'Neon Ronin',
+    atk: 1500,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/neon-ronin.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'One clean cut cripples the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c40',
+    name: 'Cinder Berserker',
+    atk: 1800,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/cinder-berserker.webp',
+    effect: { type: 'SYNERGY', value: 300, description: 'Blood rage spreads through the flames: gains +300 ATK for each other FIRE card on your board.' }
+  },
+  {
+    id: 'c41',
+    name: 'Void Titan',
+    atk: 2550,
+    element: 'DARK',
+    rarity: 'LEGENDARY',
+    image: '/cards/void-titan.webp',
+    effect: { type: 'PIERCE', value: 700, description: 'A colossus forged from the cosmos: deals +700 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c42',
+    name: 'Thorn Warden',
+    atk: 2100,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/thorn-warden.webp',
+    effect: { type: 'DRAIN', value: 500, description: 'Living roots drain 500 LP from your opponent and add it to yours.' }
+  },
+  {
+    id: 'c43',
+    name: 'Eclipse Seer',
+    atk: 1800,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/eclipse-seer.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'Under the eclipse, the dark gathers: gains +400 ATK for each other DARK card on your board.' }
+  },
+  {
+    id: 'c44',
+    name: 'Ember Duelist',
+    atk: 1700,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/ember-duelist.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'A flaming blade deals +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c45',
+    name: 'Magma Basilisk',
+    atk: 2000,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/magma-basilisk.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Molten scales: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c46',
+    name: 'Frostbite Revenant',
+    atk: 2150,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/frostbite-revenant.webp',
+    effect: { type: 'NONE', value: 0, description: 'An undead warrior of the frozen north. Cold, relentless power with no tricks.' }
+  },
+  {
+    id: 'c47',
+    name: 'Rift Engineer',
+    atk: 1450,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/rift-engineer.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'Her drones link up with allied tech: gains +250 ATK for each other LIGHT card on your board.' }
+  },
+  {
+    id: 'c48',
+    name: 'Tidecaller Siren',
+    atk: 1850,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/tidecaller-siren.webp',
+    effect: { type: 'HEAL', value: 900, description: 'The moonlit tide restores 900 LP to you before combat begins.' }
+  },
+  {
+    id: 'c49',
+    name: 'Nether Stalker',
+    atk: 1450,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/nether-stalker.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'Slips through a rift and saps the opposing card in this column, reducing its ATK by 600.' }
+  },
+  {
+    id: 'c50',
+    name: 'Sunfire Wyrm',
+    atk: 2150,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/sunfire-wyrm.webp',
+    effect: { type: 'PIERCE', value: 450, description: 'Golden flames burn through defenses: +450 bonus LP damage when breaking through an enemy.' }
+  },
+    {
+    id: 'c51',
+    name: 'Ironclad Sentinel',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/ironclad-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Holds the wall: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c52',
+    name: 'Cinder Colossus',
+    atk: 2100,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/cinder-colossus.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'Molten core stoked by its kin: gains +400 ATK for each other FIRE card on your board.' }
+  },
+  {
+    id: 'c53',
+    name: 'Rift Shaman',
+    atk: 1500,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/rift-shaman.webp',
+    effect: { type: 'WEAKEN', value: 500, description: 'Spirit runes sap the opposing card in this column, reducing its ATK by 500.' }
+  },
+  {
+    id: 'c54',
+    name: 'Nova Dragon',
+    atk: 2450,
+    element: 'FIRE',
+    rarity: 'LEGENDARY',
+    image: '/cards/nova-dragon.webp',
+    effect: { type: 'PIERCE', value: 650, description: 'A breath of collapsing stars deals +650 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c55',
+    name: 'Abyssal Specter',
+    atk: 1700,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/abyssal-specter.webp',
+    effect: { type: 'SYNERGY', value: 350, description: 'The crypt calls its own: gains +350 ATK for each other DARK card on your board.' }
+  },
+  {
+    id: 'c56',
+    name: 'Solar Valkyrie',
+    atk: 1900,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/solar-valkyrie.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Her spear of sunfire deals +400 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c57',
+    name: 'Zephyr Ranger',
+    atk: 1550,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/zephyr-ranger.webp',
+    effect: { type: 'WEAKEN', value: 500, description: 'A gale-guided arrow pins the opposing card in this column, reducing its ATK by 500.' }
+  },
+  {
+    id: 'c58',
+    name: 'Coral Leviathan',
+    atk: 2000,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/coral-leviathan.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'The tide rises with the fleet: gains +400 ATK for each other WATER card on your board.' }
+  },
+  {
+    id: 'c59',
+    name: 'Astral Warden',
+    atk: 1850,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/astral-warden.webp',
+    effect: { type: 'BOOST_ALL', value: 300, description: 'Constellations guide your lines: all your cards on the board gain +300 ATK.' }
+  },
+  {
+    id: 'c60',
+    name: 'Bloodmoon Stalker',
+    atk: 1700,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/bloodmoon-stalker.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'Hunting beneath the red moon: +300 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c61',
+    name: 'Dread Reaver',
+    atk: 2150,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/dread-reaver.webp',
+    effect: { type: 'PIERCE', value: 500, description: 'His cursed axe cleaves through defenses: +500 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c62',
+    name: 'Pyre Witch',
+    atk: 1750,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/pyre-witch.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'Her scorching orbs burn the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c63',
+    name: 'Gale Warden',
+    atk: 1650,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/gale-warden.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'Spinning wind blades deal +300 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c64',
+    name: 'Dawnblade Vanguard',
+    atk: 1500,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/dawnblade-vanguard.webp',
+    effect: { type: 'HEAL', value: 700, description: 'The rising sun mends his wounds: restores 700 LP to you before combat begins.' }
+  },
+  {
+    id: 'c65',
+    name: 'Void Wraith',
+    atk: 1750,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/void-wraith.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Half in another dimension: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c66',
+    name: 'Tidebreaker Knight',
+    atk: 1950,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/tidebreaker-knight.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'A storm-charged trident strike destroys the opposing card in this column before combat.' }
+  },
+  {
+    id: 'c67',
+    name: 'Starforged Titan',
+    atk: 2500,
+    element: 'EARTH',
+    rarity: 'LEGENDARY',
+    image: '/cards/starforged-titan.webp',
+    effect: { type: 'BOOST_ALL', value: 450, description: 'Orbiting rings of starlight empower your army: all your cards on the board gain +450 ATK.' }
+  },
+  {
+    id: 'c68',
+    name: 'Mire Stalker',
+    atk: 1600,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/mire-stalker.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Its venomous bite drains 300 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c69',
+    name: 'Glimmer Drake',
+    atk: 2000,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/glimmer-drake.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'It rides the night wind with its kin: gains +400 ATK for each other WIND card on your board.' }
+  },
+  {
+    id: 'c70',
+    name: 'Sunstone Golem',
+    atk: 1850,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/sunstone-golem.webp',
+    effect: { type: 'HEAL', value: 800, description: 'Desert sunstones glow with life: restores 800 LP to you before combat begins.' }
+  },
+    {
+    id: 'c71',
+    name: 'Shadow Harvester',
+    atk: 2000,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/shadow-harvester.webp',
+    effect: { type: 'DRAIN', value: 600, description: 'His scythe reaps life itself: drains 600 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c72',
+    name: 'Radiant Seraph',
+    atk: 1800,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/radiant-seraph.webp',
+    effect: { type: 'HEAL', value: 900, description: 'Golden light mends her allies: restores 900 LP to you before combat begins.' }
+  },
+  {
+    id: 'c73',
+    name: 'Aether Hound',
+    atk: 1500,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/aether-hound.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'It runs faster with the pack: gains +250 ATK for each other WIND card on your board.' }
+  },
+  {
+    id: 'c74',
+    name: 'Glacier Colossus',
+    atk: 2100,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/glacier-colossus.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Armor of ancient ice: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c75',
+    name: 'Obsidian Wyvern',
+    atk: 1800,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/obsidian-wyvern.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'Razor wings of volcanic glass deal +300 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c76',
+    name: 'Verdant Dryad',
+    atk: 1450,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/verdant-dryad.webp',
+    effect: { type: 'HEAL', value: 800, description: 'The forest answers her call: restores 800 LP to you before combat begins.' }
+  },
+  {
+    id: 'c77',
+    name: 'Hellstorm Fiend',
+    atk: 2050,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/hellstorm-fiend.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'Burning chains call more fire: gains +400 ATK for each other FIRE card on your board.' }
+  },
+  {
+    id: 'c78',
+    name: 'Tempest Djinn',
+    atk: 2450,
+    element: 'WIND',
+    rarity: 'LEGENDARY',
+    image: '/cards/tempest-djinn.webp',
+    effect: { type: 'WEAKEN', value: 900, description: 'The storm drains the strength of its foe: the opposing card in this column loses 900 ATK before combat.' }
+  },
+  {
+    id: 'c79',
+    name: 'Abyssal Kraken',
+    atk: 2200,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/abyssal-kraken.webp',
+    effect: { type: 'PIERCE', value: 550, description: 'Tentacles crush every defense: +550 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c80',
+    name: 'Chronomancer',
+    atk: 1700,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/chronomancer.webp',
+    effect: { type: 'BOOST_ALL', value: 300, description: 'He bends time in your favor: all your cards on the board gain +300 ATK.' }
+  },
 ];
 
 /** A deck may contain at most this many copies of the same card. */
 export const MAX_COPIES_PER_DECK = 2;
 
 /**
- * Starting collection of a new player: Commons x2 and Rares x2 (no Epic/Legendary).
- * Epics and Legendaries can only be obtained from booster packs.
+ * Fixed starter deck: 12 different cards (10 Common + 2 Rare), 20 cards in total.
+ * Nobody starts with Epic or Legendary cards, those come from booster packs.
  */
+export const STARTER_DECK_LIST: Record<string, number> = {
+  // Commons
+  c07: 2, // Gale Falcon
+  c09: 2, // Frost Archmage
+  c11: 2, // Verdant Spirit
+  c13: 2, // Hellfire Hound
+  c19: 2, // Ember Imp
+  c28: 2, // Ironclad Juggernaut
+  c36: 1, // Grave Warden
+  c38: 1, // Iron Hydra
+  c44: 1, // Ember Duelist
+  c47: 1, // Rift Engineer
+  // Rares
+  c04: 2, // Radiant Paladin
+  c05: 2, // Ancient Golem
+};
+
+/** Starting collection of a new player: 2 copies of each starter card. */
 export const STARTER_COLLECTION: Record<string, number> = Object.fromEntries(
-  CARDS_DATABASE.filter((c) => c.rarity === 'COMMON' || c.rarity === 'RARE').map((c) => [c.id, 2])
+  Object.keys(STARTER_DECK_LIST).map((id) => [id, 2])
 );
 
-/** The 20 card ids of the default starter deck (Commons x2 + the first Rares x2). */
+/** The 20 card ids of the default starter deck. */
 export function starterDeckIds(): string[] {
-  const commons = CARDS_DATABASE.filter((c) => c.rarity === 'COMMON');
-  const rares = CARDS_DATABASE.filter((c) => c.rarity === 'RARE');
-  const ids = [...commons, ...rares].flatMap((c) => [c.id, c.id]);
-  return ids.slice(0, 20);
+  const ids = Object.entries(STARTER_DECK_LIST).flatMap(([id, n]) => Array(n).fill(id) as string[]);
+  if (ids.length >= 20) return ids.slice(0, 20);
+  // Safety net: top up with Commons if the list is ever edited below 20 cards.
+  const fill = CARDS_DATABASE.filter((c) => c.rarity === 'COMMON').map((c) => c.id);
+  for (let i = 0; ids.length < 20 && i < fill.length * 2; i++) ids.push(fill[i % fill.length]);
+  return ids;
 }
 
 // Shuffled starter deck, used by guests and by the AI opponent.
