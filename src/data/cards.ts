@@ -52,7 +52,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2000,
     element: 'DARK',
     rarity: 'EPIC',
-    image: '/cards/vampire-lord.png',
+    image: '/cards/crimson-vampire.png',
     effect: { type: 'DRAIN', value: 600, description: 'Drains 600 LP from your opponent and adds it to yours.' }
   },
   {
@@ -61,7 +61,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1600,
     element: 'WIND',
     rarity: 'COMMON',
-    image: '/cards/wind-falcon.png',
+    image: '/cards/gale-falcon.png',
     effect: { type: 'BOOST_ALL', value: 250, description: 'Grants +250 ATK to all your cards on the field.' }
   },
   {
@@ -70,7 +70,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2250,
     element: 'FIRE',
     rarity: 'RARE',
-    image: '/cards/magma-knight.png',
+    image: '/cards/magma-vanguard.png',
     effect: { type: 'NONE', value: 0, description: 'Pure raw power with no special effect.' }
   },
   {
@@ -79,7 +79,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1500,
     element: 'WATER',
     rarity: 'COMMON',
-    image: '/cards/ice-mage.png',
+    image: '/cards/frost-archmage.png',
     effect: { type: 'DESTROY_OPP', value: 0, description: 'Freezes and shatters the opposing card in front of it.' }
   },
   {
@@ -88,7 +88,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2500,
     element: 'LIGHT',
     rarity: 'LEGENDARY',
-    image: '/cards/solana-paladin.png',
+    image: '/cards/solana-champion.png',
     effect: { type: 'BOOST_ALL', value: 500, description: 'Empowers your entire board with +500 ATK.' }
   },
   {
@@ -97,7 +97,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1400,
     element: 'EARTH',
     rarity: 'COMMON',
-    image: '/cards/forest-spirit.png',
+    image: '/cards/verdant-spirit.png',
     effect: { type: 'HEAL', value: 1000, description: 'Heals 1000 LP upon activation.' }
   },
   {
@@ -106,7 +106,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2050,
     element: 'WIND',
     rarity: 'EPIC',
-    image: '/cards/thunder-god.png',
+    image: '/cards/storm-sovereign.png',
     effect: { type: 'PIERCE', value: 400, description: 'Deals +400 extra LP damage when breaking through an enemy.' }
   },
   {
@@ -115,7 +115,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1850,
     element: 'FIRE',
     rarity: 'COMMON',
-    image: '/cards/hell-hound.png',
+    image: '/cards/hellfire-hound.png',
     effect: { type: 'PIERCE', value: 300, description: 'Inflicts +300 bonus LP damage on column victory.' }
   },
   {
@@ -124,7 +124,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1950,
     element: 'WATER',
     rarity: 'RARE',
-    image: '/cards/coral-guardian.png',
+    image: '/cards/tidal-guardian.png',
     effect: { type: 'SHIELD', value: 1, description: 'Deploys with a protective Shield.' }
   },
   {
@@ -133,7 +133,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2300,
     element: 'EARTH',
     rarity: 'EPIC',
-    image: '/cards/sand-titan.png',
+    image: '/cards/dune-colossus.png',
     effect: { type: 'NONE', value: 0, description: 'Massive base ATK built to overpower enemy lanes.' }
   },
   {
@@ -142,7 +142,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1750,
     element: 'WIND',
     rarity: 'RARE',
-    image: '/cards/blade-storm.png',
+    image: '/cards/tempest-striker.png',
     effect: { type: 'DESTROY_OPP', value: 0, description: 'Eliminates the opposing card in this column before clash.' }
   },
   {
@@ -151,7 +151,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2150,
     element: 'LIGHT',
     rarity: 'EPIC',
-    image: '/cards/vengeance-angel.png',
+    image: '/cards/seraph-of-dawn.png',
     effect: { type: 'DRAIN', value: 500, description: 'Steals 500 LP from the opponent and restores 500 LP to you.' }
   },
   {
@@ -160,7 +160,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2600,
     element: 'DARK',
     rarity: 'LEGENDARY',
-    image: '/cards/abyss-king.png',
+    image: '/cards/abyssal-overlord.png',
     effect: { type: 'DRAIN', value: 700, description: 'Drains 700 LP from the opponent before combat.' }
   },
   {
@@ -169,7 +169,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 1350,
     element: 'FIRE',
     rarity: 'COMMON',
-    image: '/cards/fire-imp.png',
+    image: '/cards/ember-imp.png',
     effect: { type: 'BOOST_ALL', value: 300, description: 'Boosts all friendly cards on the board by +300 ATK.' }
   },
   {
@@ -178,7 +178,7 @@ export const CARDS_DATABASE: CardData[] = [
     atk: 2350,
     element: 'LIGHT',
     rarity: 'LEGENDARY',
-    image: '/cards/crystal-dragon.png',
+    image: '/cards/crystal-wyrm.png',
     effect: { type: 'SHIELD', value: 1, description: 'High ATK paired with a protective Shield.' }
   }
 ];
