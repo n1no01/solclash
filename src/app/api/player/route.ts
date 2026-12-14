@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { STARTER_COLLECTION, starterDeckIds } from '@/data/cards';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
+import { readEconomy } from '@/lib/collection';
+import { FREE_PACK_WINS, FREE_PACKS_PER_WEEK } from '@/data/economy';
 
 export async function GET(req: NextRequest) {
   // The wallet comes from the signed session cookie, never from the query string.
@@ -54,5 +56,11 @@ export async function GET(req: NextRequest) {
     SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
   `;
 
-  return NextResponse.json({ wallet, collection, decks });
+  const eco = await readEconomy(wallet);
+  return NextResponse.json({
+    wallet,
+    collection,
+    decks,
+    economy: { ...eco, winsNeeded: FREE_PACK_WINS, weekLimit: FREE_PACKS_PER_WEEK },
+  });
 }

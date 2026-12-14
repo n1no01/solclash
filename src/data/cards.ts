@@ -721,6 +721,186 @@ export const CARDS_DATABASE: CardData[] = [
     image: '/cards/chronomancer.webp',
     effect: { type: 'BOOST_ALL', value: 300, description: 'He bends time in your favor: all your cards on the board gain +300 ATK.' }
   },
+   {
+    id: 'c81',
+    name: 'Cloudbreak Monk',
+    atk: 1750,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/cloudbreak-monk.webp',
+    effect: { type: 'SYNERGY', value: 350, description: 'Calm in the storm: gains +350 ATK for each other WIND card on your board.' }
+  },
+  {
+    id: 'c82',
+    name: 'Zephyr Corsair',
+    atk: 1600,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/zephyr-corsair.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'A daring boarding strike deals +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c83',
+    name: 'Hollow Roc',
+    atk: 2050,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/hollow-roc.webp',
+    effect: { type: 'BOOST_ALL', value: 300, description: 'Its giant wings lift your whole board: all your cards gain +300 ATK.' }
+  },
+  {
+    id: 'c84',
+    name: 'Dustdevil Dancer',
+    atk: 1500,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/dustdevil-dancer.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'A blinding whirl of sand reduces the ATK of the opposing card in this column by 600.' }
+  },
+  {
+    id: 'c85',
+    name: 'Coral Warden',
+    atk: 1850,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/coral-warden.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Living coral armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c86',
+    name: 'Glacier Orca',
+    atk: 2150,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/glacier-orca.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Bursting through the ice wall deals +400 bonus LP damage when breaking through an enemy.' }
+  },
+  {
+    id: 'c87',
+    name: 'Rainbringer Druid',
+    atk: 1400,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/rainbringer-druid.webp',
+    effect: { type: 'HEAL', value: 600, description: 'Healing rain restores 600 LP to you before combat begins.' }
+  },
+  {
+    id: 'c88',
+    name: 'Geode Sentinel',
+    atk: 2100,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/geode-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Crystal-hard stone body: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c89',
+    name: 'Barrow Tiller',
+    atk: 1600,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/barrow-tiller.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'Rooted in the soil: gains +250 ATK for each other EARTH card on your board.' }
+  },
+  {
+    id: 'c90',
+    name: 'Rootbound Stag',
+    atk: 1450,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/rootbound-stag.webp',
+    effect: { type: 'HEAL', value: 500, description: 'The ancient forest mends you: restores 500 LP before combat begins.' }
+  },
+  {
+    id: 'c91',
+    name: 'Quarry Behemoth',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/quarry-behemoth.webp',
+    effect: { type: 'PIERCE', value: 350, description: 'An unstoppable charge deals +350 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c92',
+    name: 'Forge Matron',
+    atk: 2450,
+    element: 'FIRE',
+    rarity: 'LEGENDARY',
+    image: '/cards/forge-matron.webp',
+    effect: { type: 'BOOST_ALL', value: 500, description: 'Weapons forged in molten fire: all your active cards gain +500 ATK.' }
+  },
+  {
+    id: 'c93',
+    name: 'Lanternfly Swarm',
+    atk: 1450,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/lanternfly-swarm.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'The swarm burns brighter with kin: gains +250 ATK for each other FIRE card on your board.' }
+  },
+  {
+    id: 'c94',
+    name: 'Ashborn Stalker',
+    atk: 1800,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/ashborn-stalker.webp',
+    effect: { type: 'PIERCE', value: 350, description: 'Ember claws strike from the smoke: +350 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c95',
+    name: 'Volt Striker',
+    atk: 2000,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/volt-striker.webp',
+    effect: { type: 'WEAKEN', value: 900, description: 'A high-voltage slash cripples the opposing card in this column, reducing its ATK by 900.' }
+  },
+  {
+    id: 'c96',
+    name: 'Lumen Cartographer',
+    atk: 2350,
+    element: 'LIGHT',
+    rarity: 'LEGENDARY',
+    image: '/cards/lumen-cartographer.webp',
+    effect: { type: 'HEAL', value: 1100, description: 'Starlight charts the way back: restores 1100 LP to you before combat begins.' }
+  },
+  {
+    id: 'c97',
+    name: 'Chapel Hound',
+    atk: 1400,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/chapel-hound.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'A loyal guardian: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c98',
+    name: 'Mirrorglass Duelist',
+    atk: 1800,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/mirrorglass-duelist.webp',
+    effect: { type: 'SYNERGY', value: 350, description: 'Reflected radiance: gains +350 ATK for each other LIGHT card on your board.' }
+  },
+  {
+    id: 'c99',
+    name: 'Gravedigger Prophet',
+    atk: 1550,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/gravedigger-prophet.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Restless hands drain 300 LP from your opponent and add it to yours.' }
+  },
+  {
+    id: 'c100',
+    name: 'Inkblot Mimic',
+    atk: 1900,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/inkblot-mimic.webp',
+    effect: { type: 'WEAKEN', value: 800, description: 'It copies and corrupts: reduces the ATK of the opposing card in this column by 800.' }
+  }
 ];
 
 /** A deck may contain at most this many copies of the same card. */

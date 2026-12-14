@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
       defenderBoard,
       match: toClientState(
         { ...match, state: next, status: 'finished', result: outcome, rating_delta: fin.delta },
-        { newRating: fin.newRating }
+        { newRating: fin.newRating, freePackEarned: fin.freePack }
       ),
     });
   }

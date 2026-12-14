@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db';
 import { CARDS_DATABASE } from '@/data/cards';
+import { FREE_PACK_WINS, FREE_PACKS_PER_WEEK } from '@/data/economy';
+import { getBot } from '@/data/bots';
 import type { CardData } from '@/types/game';
 import {
   PVP_HAND_SIZE,
@@ -65,7 +67,13 @@ export function ratingDelta(
   return Math.round(K_FACTOR * (score - expected));
 }
 
-export function toClientState(m: MatchRow, extra?: { newRating?: number }): PvpClientState {
+export const shortWallet = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
+
+export function toClientState(
+  m: MatchRow,
+  extra?: { newRating?: number; freePackEarned?: boolean }
+): PvpClientState {
+  const bot = getBot(m.defender);
   return {
     matchId: Number(m.id),
     round: m.state.round,
@@ -75,6 +83,8 @@ export function toClientState(m: MatchRow, extra?: { newRating?: number }): PvpC
     deckCount: m.state.deck.length,
     defender: {
       wallet: m.defender,
+      name: bot ? bot.name : shortWallet(m.defender),
+      bot: Boolean(bot),
       deckName: m.defender_deck_name,
       rating: m.defender_rating,
     },
@@ -82,6 +92,7 @@ export function toClientState(m: MatchRow, extra?: { newRating?: number }): PvpC
     result: m.result ?? undefined,
     ratingDelta: m.rating_delta ?? undefined,
     newRating: extra?.newRating,
+    freePackEarned: extra?.freePackEarned,
   };
 }
 
@@ -93,17 +104,18 @@ export async function finishMatch(
   m: MatchRow,
   result: 'win' | 'loss' | 'draw',
   state: PvpServerState
-): Promise<{ delta: number; newRating: number } | null> {
+): Promise<{ delta: number; newRating: number; freePack: boolean } | null> {
   const me = await sql`SELECT rating FROM players WHERE wallet_address = ${m.attacker}`;
   const before = Number(me[0]?.rating ?? 1000);
   const delta = ratingDelta(before, m.defender_rating, result);
-  const newRating = Math.max(0, before + delta);
+
   const winCol = result === 'win' ? 1 : 0;
   const lossCol = result === 'loss' ? 1 : 0;
   const drawCol = result === 'draw' ? 1 : 0;
 
-  // One atomic statement: the match is closed and both players are updated together,
-  // or (if it was already finished by a parallel request) nothing happens.
+  // One atomic statement: the match is closed, both players are updated and a free pack is
+  // granted together, or (if a parallel request already finished it) nothing happens.
+  // Free pack: every FREE_PACK_WINS ranked wins, at most FREE_PACKS_PER_WEEK per week (UTC, Monday start).
   const out = await sql`
     WITH done AS (
       UPDATE pvp_matches
@@ -111,22 +123,42 @@ export async function finishMatch(
           state = ${JSON.stringify(state)}::jsonb, finished_at = now()
       WHERE id = ${m.id} AND status = 'active'
       RETURNING attacker, defender
+    ), cur AS (
+      SELECT wallet_address, win_progress,
+             CASE WHEN free_week < date_trunc('week', now()) THEN 0 ELSE free_week_count END AS wk
+      FROM players WHERE wallet_address IN (SELECT attacker FROM done)
+    ), calc AS (
+      SELECT wallet_address, wk,
+             CASE WHEN ${winCol} = 1 AND win_progress + 1 >= ${FREE_PACK_WINS} AND wk < ${FREE_PACKS_PER_WEEK}
+                  THEN 1 ELSE 0 END AS gp,
+             LEAST(win_progress + ${winCol}, ${FREE_PACK_WINS}) AS prog
+      FROM cur
     ), atk AS (
-      UPDATE players
-      SET rating = GREATEST(0, rating + ${delta}),
-          wins = wins + ${winCol}, losses = losses + ${lossCol}, draws = draws + ${drawCol}
-      WHERE wallet_address IN (SELECT attacker FROM done)
-      RETURNING rating
+      UPDATE players p
+      SET rating = GREATEST(0, p.rating + ${delta}),
+          wins = p.wins + ${winCol}, losses = p.losses + ${lossCol}, draws = p.draws + ${drawCol},
+          free_packs = p.free_packs + calc.gp,
+          free_week = date_trunc('week', now()),
+          free_week_count = calc.wk + calc.gp,
+          win_progress = CASE WHEN calc.gp = 1 THEN 0 ELSE calc.prog END
+      FROM calc
+      WHERE p.wallet_address = calc.wallet_address
+      RETURNING p.rating, calc.gp
     ), def AS (
       UPDATE players
       SET defense_wins = defense_wins + ${lossCol}, defense_losses = defense_losses + ${winCol}
       WHERE wallet_address IN (SELECT defender FROM done)
       RETURNING 1
     )
-    SELECT (SELECT count(*) FROM done)::int AS n, (SELECT rating FROM atk) AS rating`;
+    SELECT (SELECT count(*) FROM done)::int AS n,
+           (SELECT rating FROM atk) AS rating,
+           (SELECT gp FROM atk)::int AS gp`;
   if (Number(out[0]?.n ?? 0) === 0) return null;
-  const finalRating = Number(out[0]?.rating ?? newRating);
-  return { delta, newRating: finalRating };
+  return {
+    delta,
+    newRating: Number(out[0]?.rating ?? Math.max(0, before + delta)),
+    freePack: Number(out[0]?.gp ?? 0) === 1,
+  };
 }
 
 export async function loadActiveMatch(wallet: string): Promise<MatchRow | null> {

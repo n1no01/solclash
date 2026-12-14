@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { PvpArena } from '@/components/PvpArena';
 import type { LeaderboardRow, PvpClientState, PvpOpponent } from '@/types/pvp';
-import { ArrowLeft, Crown, Loader2, RefreshCw, Swords, Trophy } from 'lucide-react';
+import { ArrowLeft, Bot, Crown, Gift, Loader2, RefreshCw, Swords, Trophy } from 'lucide-react';
 
 const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
 
@@ -14,8 +14,17 @@ interface Me {
   draws: number;
 }
 
+interface Rewards {
+  winProgress: number;
+  winsNeeded: number;
+  weekCount: number;
+  weekLimit: number;
+  freePacks: number;
+}
+
 export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onExit: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
+  const [rewards, setRewards] = useState<Rewards | null>(null);
   const [opponents, setOpponents] = useState<PvpOpponent[]>([]);
   const [board, setBoard] = useState<LeaderboardRow[]>([]);
   const [active, setActive] = useState<PvpClientState | null>(null);
@@ -35,6 +44,7 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
       if (o.ok) {
         const d = await o.json();
         setMe(d.me);
+        setRewards(d.rewards);
         setOpponents(d.opponents);
       } else {
         const d = await o.json().catch(() => ({}));
@@ -131,10 +141,33 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
           </div>
         )}
 
+        {rewards && (
+          <div className="rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <Gift className="w-6 h-6 text-amber-300 shrink-0" />
+              <div className="min-w-0">
+                <div className="font-bold text-sm">Free pack every {rewards.winsNeeded} ranked wins</div>
+                <div className="text-xs text-zinc-400">
+                  {rewards.weekCount}/{rewards.weekLimit} earned this week
+                  {rewards.freePacks > 0 && ` · ${rewards.freePacks} waiting on the home page`}
+                </div>
+              </div>
+            </div>
+            <div className="flex-1 flex items-center gap-1.5" aria-label={`${rewards.winProgress} of ${rewards.winsNeeded} wins`}>
+              {Array.from({ length: rewards.winsNeeded }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-2.5 flex-1 rounded-full ${i < rewards.winProgress ? 'bg-gradient-to-r from-amber-300 to-orange-400' : 'bg-white/10'}`}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         <p className="text-sm text-zinc-400 leading-relaxed">
-          Challenge another player&apos;s active deck. You play every round yourself, the defender&apos;s deck
-          plays automatically. The server resolves each round, so results cannot be changed. The defender does not
-          need to be online.
+          Challenge another player&apos;s active deck or a practice bot. You play every round yourself, the
+          defender&apos;s deck plays automatically. The server resolves each round, so results cannot be changed.
+          The defender does not need to be online.
         </p>
 
         {error && (
@@ -144,7 +177,7 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
         {active && (
           <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4 flex items-center justify-between gap-3">
             <div className="text-sm">
-              <span className="font-bold text-amber-200">Unfinished match</span> vs {short(active.defender.wallet)} · round{' '}
+              <span className="font-bold text-amber-200">Unfinished match</span> vs {active.defender.name} · round{' '}
               {active.round}
             </div>
             <button
@@ -158,14 +191,10 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
 
         <div className="grid lg:grid-cols-5 gap-6">
           <section className="lg:col-span-3 space-y-3">
-            <h2 className="font-bold text-zinc-200">Opponents near your rating</h2>
+            <h2 className="font-bold text-zinc-200">Opponents</h2>
             {loading && opponents.length === 0 ? (
               <div className="text-zinc-500 text-sm flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" /> Loading…
-              </div>
-            ) : opponents.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-sm text-zinc-400">
-                No other players with a valid deck yet. Invite a friend and come back.
               </div>
             ) : (
               opponents.map((o) => (
@@ -174,9 +203,17 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
                   className="rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] transition p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="font-mono font-bold">{short(o.wallet)}</div>
+                    <div className="flex items-center gap-2">
+                      <span className={o.bot ? 'font-bold' : 'font-mono font-bold'}>{o.name}</span>
+                      {o.bot && (
+                        <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
+                          <Bot className="w-3 h-3" /> Practice
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-zinc-400 truncate">
-                      {o.deckName} · {o.wins}W / {o.losses}L
+                      {o.deckName}
+                      {!o.bot && ` · ${o.wins}W / ${o.losses}L`}
                     </div>
                   </div>
                   <div className="flex items-center gap-4 shrink-0">

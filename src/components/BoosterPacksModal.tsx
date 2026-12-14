@@ -36,6 +36,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
   const [bursting, setBursting] = useState(false);
   const [openingPack, setOpeningPack] = useState<'standard' | 'elite' | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
+  const [shardsGained, setShardsGained] = useState(0);
 
   const handleBuyPack = async (pack: BoosterPackConfig) => {
     setStatusText(null);
@@ -95,6 +96,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
         setBursting(true);
         setTimeout(() => {
           setRevealedCards(data.pulledCards);
+          setShardsGained(data.shardsGained ?? 0);
           setFlipped(new Array(data.pulledCards.length).fill(false));
           setBursting(false);
         }, 900);
@@ -113,7 +115,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-xl font-black text-white">SolClash Booster Packs</h2>
+            <h2 className="text-xl font-black text-white">Solana Booster Packs</h2>
           </div>
           <button
             onClick={onClose}
@@ -199,6 +201,11 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
                 );
               })}
             </div>
+            {flipped.every(Boolean) && shardsGained > 0 && (
+              <p className="text-sm text-cyan-200 bg-cyan-400/10 border border-cyan-300/25 rounded-xl px-4 py-2.5">
+                You already owned 2 copies of some cards. The extra copies became {shardsGained} shards you can spend on crafting.
+              </p>
+            )}
             <button
               onClick={() => {
                 setRevealedCards(null);

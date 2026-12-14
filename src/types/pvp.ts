@@ -12,15 +12,19 @@ export interface PvpClientState {
   defenderLp: number;
   hand: CardData[];
   deckCount: number;
-  defender: { wallet: string; deckName: string; rating: number };
+  defender: { wallet: string; name: string; bot: boolean; deckName: string; rating: number };
   status: 'active' | 'finished';
   result?: 'win' | 'loss' | 'draw';
   ratingDelta?: number;
   newRating?: number;
+  /** True when this win earned a free pack. */
+  freePackEarned?: boolean;
 }
 
 export interface PvpOpponent {
   wallet: string;
+  name: string;
+  bot: boolean;
   deckName: string;
   rating: number;
   wins: number;

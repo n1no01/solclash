@@ -330,7 +330,7 @@ export function PvpArena({
           <span className="hidden sm:inline">PvP lobby</span>
         </button>
         <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
-          {lpBar(`${short(initial.defender.wallet)} · ${initial.defender.rating}`, foeLp, 'foe')}
+          {lpBar(`${initial.defender.name} · ${initial.defender.rating}`, foeLp, 'foe')}
           <div className="text-center leading-tight">
             <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
             <div className="font-black text-lg text-amber-300">
@@ -469,6 +469,11 @@ export function PvpArena({
               </span>
               {final.newRating !== undefined && <span className="text-zinc-400"> → {final.newRating}</span>}
             </p>
+            {final.freePackEarned && (
+              <p className="text-sm font-bold text-amber-200 bg-amber-300/10 border border-amber-300/30 rounded-xl px-4 py-2">
+                You earned a free pack! Open it from the home page.
+              </p>
+            )}
             <button
               onClick={onExit}
               className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"

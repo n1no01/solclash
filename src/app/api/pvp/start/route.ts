@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { MAX_COPIES_PER_DECK } from '@/data/cards';
+import { getBot, botDeckIds } from '@/data/bots';
 import { PVP_HAND_SIZE, PVP_START_LP } from '@/types/pvp';
 import {
   PVP_DAILY_LIMIT,
@@ -49,12 +50,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'You need a valid active deck of 20 cards.' }, { status: 400 });
   }
 
-  const theirs = await sql`
-    SELECT d.card_ids, d.name, p.rating
-    FROM decks d JOIN players p ON p.wallet_address = d.wallet_address
-    WHERE d.wallet_address = ${defender} AND d.is_active LIMIT 1`;
-  if (theirs.length === 0 || !validDeck(theirs[0].card_ids)) {
-    return NextResponse.json({ error: 'That player has no valid active deck.' }, { status: 400 });
+  let theirDeck: string[];
+  let theirName: string;
+  let theirRating: number;
+  const bot = getBot(defender);
+  if (bot) {
+    const ids = botDeckIds(bot);
+    if (!ids) return NextResponse.json({ error: 'That bot is not available right now.' }, { status: 400 });
+    theirDeck = ids;
+    theirName = bot.deckName;
+    theirRating = bot.rating;
+  } else {
+    const theirs = await sql`
+      SELECT d.card_ids, d.name, p.rating
+      FROM decks d JOIN players p ON p.wallet_address = d.wallet_address
+      WHERE d.wallet_address = ${defender} AND d.is_active LIMIT 1`;
+    if (theirs.length === 0 || !validDeck(theirs[0].card_ids)) {
+      return NextResponse.json({ error: 'That player has no valid active deck.' }, { status: 400 });
+    }
+    theirDeck = theirs[0].card_ids as string[];
+    theirName = theirs[0].name as string;
+    theirRating = Number(theirs[0].rating);
   }
 
   // Abandoning a running match counts as a loss, so it cannot be used to re-roll a bad start.
@@ -83,20 +99,20 @@ export async function POST(req: NextRequest) {
     defenderLp: PVP_START_LP,
     hand: myDeck.slice(0, PVP_HAND_SIZE),
     deck: myDeck.slice(PVP_HAND_SIZE),
-    defDeck: shuffle(theirs[0].card_ids as string[]),
+    defDeck: shuffle(theirDeck),
   };
 
   try {
     const inserted = await sql`
       INSERT INTO pvp_matches (attacker, defender, defender_deck_name, defender_rating, state)
-      VALUES (${wallet}, ${defender}, ${theirs[0].name as string}, ${Number(theirs[0].rating)}, ${JSON.stringify(state)}::jsonb)
+      VALUES (${wallet}, ${defender}, ${theirName}, ${theirRating}, ${JSON.stringify(state)}::jsonb)
       RETURNING id`;
     const match: MatchRow = {
       id: inserted[0].id as number,
       attacker: wallet,
       defender,
-      defender_deck_name: theirs[0].name as string,
-      defender_rating: Number(theirs[0].rating),
+      defender_deck_name: theirName,
+      defender_rating: theirRating,
       status: 'active',
       result: null,
       rating_delta: null,

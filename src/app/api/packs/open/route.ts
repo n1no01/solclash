@@ -4,6 +4,7 @@ import { sql } from '@/lib/db';
 import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
+import { grantCardStatements, readEconomy } from '@/lib/collection';
 
 interface ParsedTransferInstruction {
   program?: string;
@@ -107,6 +108,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const shardsBefore = (await readEconomy(wallet)).shards;
     const pulledCards = rollBoosterPack(packId);
     const pulledIds = pulledCards.map((c) => c.id);
 
@@ -117,13 +119,8 @@ export async function POST(req: NextRequest) {
         sql`INSERT INTO players (wallet_address) VALUES (${wallet}) ON CONFLICT (wallet_address) DO NOTHING`,
         sql`INSERT INTO pack_purchases (tx_signature, wallet_address, pack_id, rewarded_card_ids)
             VALUES (${txSignature}, ${wallet}, ${packId}, ${pulledIds})`,
-        ...pulledIds.map(
-          (cardId) => sql`
-            INSERT INTO player_cards (wallet_address, card_id, quantity)
-            VALUES (${wallet}, ${cardId}, 1)
-            ON CONFLICT (wallet_address, card_id)
-            DO UPDATE SET quantity = player_cards.quantity + 1`
-        ),
+        // Up to 2 copies of a card are kept, every copy beyond that becomes shards.
+        ...grantCardStatements(wallet, pulledIds),
       ]);
     } catch (err) {
       if ((err as { code?: string }).code === '23505') {
@@ -136,7 +133,13 @@ export async function POST(req: NextRequest) {
       SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
     `;
 
-    return NextResponse.json({ pulledCards, collection });
+    const eco = await readEconomy(wallet);
+    return NextResponse.json({
+      pulledCards,
+      collection,
+      shards: eco.shards,
+      shardsGained: Math.max(0, eco.shards - shardsBefore),
+    });
   } catch (err) {
     console.error('packs/open failed', err);
     return NextResponse.json({ error: 'Could not verify the purchase. Try again.' }, { status: 502 });
