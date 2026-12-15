@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { onRankedMatchFinished } from '@/lib/referral';
 import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { resolveBattleRound, toBoardCard } from '@/lib/BattleEngine';
@@ -92,10 +93,16 @@ export async function POST(req: NextRequest) {
   if (outcome) {
     const fin = await finishMatch(match, outcome, next);
     if (!fin) return NextResponse.json({ error: 'The match was already finished.' }, { status: 409 });
+    // Counts toward the invite reward of whoever invited this player (never blocks the result).
+    try {
+      await onRankedMatchFinished(match.attacker);
+    } catch (err) {
+      console.error('referral hook failed', err);
+    }
     return NextResponse.json({
       steps: result.steps,
       defenderBoard,
-      match: toClientState(
+      match: await toClientState(
         { ...match, state: next, status: 'finished', result: outcome, rating_delta: fin.delta },
         { newRating: fin.newRating, freePackEarned: fin.freePack }
       ),
@@ -114,6 +121,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     steps: result.steps,
     defenderBoard,
-    match: toClientState({ ...match, state: next }),
+    match: await toClientState({ ...match, state: next }),
   });
 }

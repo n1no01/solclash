@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
       rating_delta: null,
       state,
     };
-    return NextResponse.json({ match: toClientState(match) });
+    return NextResponse.json({ match: await toClientState(match) });
   } catch (err) {
     if ((err as { code?: string }).code === '23505') {
       return NextResponse.json({ error: 'A match is already running. Try again.' }, { status: 409 });

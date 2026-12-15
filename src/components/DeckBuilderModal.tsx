@@ -251,7 +251,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   }`}
                 >
                   <Card card={card} size="sm" />
-                  <span className="text-[11px] font-bold text-zinc-200 mt-1.5 truncate w-full text-center">
+                  <span className="text-[11px] font-bold text-zinc-200 mt-1.5 leading-tight break-words w-full text-center">
                     {card.name}
                   </span>
                   <span className="text-[10px] font-mono text-emerald-400">

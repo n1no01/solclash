@@ -9,6 +9,8 @@ import { Gift, Loader2, Sparkles, X } from 'lucide-react';
 
 interface FreePackModalProps {
   freePacks: number;
+  /** Overlord packs earned from invites. */
+  overlordPacks?: number;
   onClose: () => void;
   /** Called after a pack is opened so the page can refresh the collection and balances. */
   onOpened: () => void;
@@ -16,8 +18,12 @@ interface FreePackModalProps {
 
 const RARITY_COLOR: Record<string, string> = { RARE: '#38bdf8', EPIC: '#c084fc', LEGENDARY: '#fbbf24' };
 
-export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalProps) {
-  const [left, setLeft] = useState(freePacks);
+export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened }: FreePackModalProps) {
+  const [leftFree, setLeftFree] = useState(freePacks);
+  const [leftOver, setLeftOver] = useState(overlordPacks);
+  const [kind, setKind] = useState<'free' | 'overlord'>(freePacks > 0 || overlordPacks === 0 ? 'free' : 'overlord');
+  const left = kind === 'overlord' ? leftOver : leftFree;
+  const packId = kind === 'overlord' ? 'elite' : 'standard';
   const [busy, setBusy] = useState(false);
   const [bursting, setBursting] = useState(false);
   const [cards, setCards] = useState<CardData[] | null>(null);
@@ -25,15 +31,21 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
   const [shardsGained, setShardsGained] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  const open = async () => {
+  const open = async (k: 'free' | 'overlord' = kind) => {
     setBusy(true);
     setError(null);
+    setKind(k);
     try {
-      const res = await fetch('/api/packs/free', { method: 'POST' });
+      const res = await fetch('/api/packs/free', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: k }),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Could not open the pack.');
       setBursting(true);
-      setLeft(data.economy.freePacks);
+      setLeftFree(data.economy.freePacks);
+      setLeftOver(data.economy.overlordPacks ?? 0);
       setShardsGained(data.shardsGained ?? 0);
       setTimeout(() => {
         setCards(data.pulledCards);
@@ -56,7 +68,7 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-amber-300" />
-            <h2 className="text-xl font-black">{FREE_PACK.name}</h2>
+            <h2 className="text-xl font-black">{kind === 'overlord' ? 'SolClash Overlord Pack' : FREE_PACK.name}</h2>
           </div>
           <button
             onClick={onClose}
@@ -73,7 +85,7 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
 
         {bursting ? (
           <div className="relative flex items-center justify-center py-10">
-            <PackArt id="standard" className="w-44 pack-burst" />
+            <PackArt id={packId} className="w-44 pack-burst" />
             <div className="flash pointer-events-none fixed inset-0 bg-white" />
           </div>
         ) : cards ? (
@@ -134,7 +146,7 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
                 <button
                   onClick={() => {
                     setCards(null);
-                    void open();
+                    void open(kind);
                   }}
                   className="flex-1 bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 text-zinc-950 font-black py-2.5 rounded-xl text-sm cursor-pointer"
                 >
@@ -151,10 +163,31 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4 py-2 text-center">
-            <PackArt id="standard" shake={busy} className="w-40" />
-            <p className="text-sm text-zinc-400 max-w-sm leading-relaxed">{FREE_PACK.description}</p>
+            <PackArt id={packId} shake={busy} className="w-40" />
+            {leftFree > 0 && leftOver > 0 && (
+              <div className="flex gap-2" role="tablist" aria-label="Pack type">
+                {(['free', 'overlord'] as const).map((k) => (
+                  <button
+                    key={k}
+                    role="tab"
+                    aria-selected={kind === k}
+                    onClick={() => setKind(k)}
+                    className={`px-4 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${kind === k ? 'bg-amber-300 text-zinc-950 border-amber-300' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
+                  >
+                    {k === 'free' ? `Free reward (${leftFree})` : `Overlord (${leftOver})`}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="text-sm text-zinc-400 max-w-sm leading-relaxed">
+              {kind === 'overlord'
+                ? '5 cards with at least 3 Rare or better and boosted Epic and Legendary odds. Earned by inviting friends.'
+                : FREE_PACK.description}
+            </p>
             <p className="text-sm font-bold">
-              {left > 0 ? `You have ${left} free ${left === 1 ? 'pack' : 'packs'}.` : 'You have no free packs right now.'}
+              {left > 0
+                ? `You have ${left} ${kind === 'overlord' ? 'Overlord' : 'free'} ${left === 1 ? 'pack' : 'packs'}.`
+                : 'You have no free packs right now.'}
             </p>
             <button
               onClick={() => void open()}
@@ -162,10 +195,10 @@ export function FreePackModal({ freePacks, onClose, onOpened }: FreePackModalPro
               className="flex items-center gap-2 bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 disabled:opacity-50 text-zinc-950 font-black px-8 py-3 rounded-xl text-sm cursor-pointer"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Gift className="w-4 h-4" />}
-              Open free pack
+              {kind === 'overlord' ? 'Open Overlord pack' : 'Open free pack'}
             </button>
             {left === 0 && (
-              <p className="text-xs text-zinc-500">Win ranked matches to earn one: every 5 wins, up to 3 per week.</p>
+              <p className="text-xs text-zinc-500">Win ranked matches to earn one: every 5 wins, up to 3 per week. Inviting friends earns more.</p>
             )}
           </div>
         )}

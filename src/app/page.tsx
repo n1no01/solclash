@@ -8,8 +8,10 @@ import { WalletConnectButton } from "@/components/WalletConnectButton";
 import { DeckBuilderModal, SavedDeck } from "@/components/DeckBuilderModal";
 import { BoosterPacksModal } from "@/components/BoosterPacksModal";
 import { FreePackModal } from "@/components/FreePackModal";
-import { CraftModal } from "@/components/CraftModal";
+import { CollectionModal } from "@/components/CollectionModal";
 import { TutorialModal } from "@/components/TutorialModal";
+import { UsernameModal } from "@/components/UsernameModal";
+import { ReferralModal } from "@/components/ReferralModal";
 import { PvpLobby } from "@/components/PvpLobby";
 import { useAuth } from "@/lib/useAuth";
 import { useClient } from "@solana/react";
@@ -19,7 +21,7 @@ import { Card } from '@/components/Card';
 import { SocialLinks } from '@/components/SocialLinks';
 import { CARDS_DATABASE } from "@/data/cards";
 import { CardData } from "@/types/game";
-import { Play, Layers, Package, Trophy, KeyRound, Gift, Gem, HelpCircle, Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets } from "lucide-react";
+import { Play, Layers, Package, Trophy, KeyRound, Gift, BookOpen, HelpCircle, Pencil, UserPlus, Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets } from "lucide-react";
 
 export default function HomePage() {
   const client = useClient<AppClient>();
@@ -67,11 +69,19 @@ export default function HomePage() {
     wallet: string;
     shards: number;
     freePacks: number;
+    overlordPacks: number;
+    username: string | null;
   } | null>(null);
   const shards = economy && economy.wallet === walletAddress ? economy.shards : 0;
   const freePacks = economy && economy.wallet === walletAddress ? economy.freePacks : 0;
+  const overlordPacks = economy && economy.wallet === walletAddress ? economy.overlordPacks : 0;
+  const username = economy && economy.wallet === walletAddress ? economy.username : null;
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [nameSkipped, setNameSkipped] = useState(false);
   const [showFreePack, setShowFreePack] = useState(false);
-  const [showCraft, setShowCraft] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [showCollection, setShowCollection] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
 
   // Re-reads collection, decks, shards and free packs (after a pack, a craft or a ranked match).
@@ -82,7 +92,7 @@ export default function HomePage() {
       const data = await res.json();
       if (!walletAddress) return;
       setProfile({ wallet: walletAddress, collection: data.collection ?? [], decks: data.decks ?? [] });
-      setEconomy({ wallet: walletAddress, shards: data.economy?.shards ?? 0, freePacks: data.economy?.freePacks ?? 0 });
+      setEconomy({ wallet: walletAddress, shards: data.economy?.shards ?? 0, freePacks: data.economy?.freePacks ?? 0, overlordPacks: data.economy?.overlordPacks ?? 0, username: data.username ?? null });
     } catch {
       /* the next refresh will try again */
     }
@@ -91,14 +101,37 @@ export default function HomePage() {
   // First visit: show the short tutorial once (remembered in this browser).
   useEffect(() => {
     const t = setTimeout(() => {
+      // Opened from a shared challenge link or blink: /?challenge=<username or wallet>
+      const c = new URLSearchParams(window.location.search).get("challenge");
+      if (c) setChallenge(c.slice(0, 64));
+      // Invite link: /?ref=<code>. Kept until the player has signed in, then sent to the server once.
+      const ref = new URLSearchParams(window.location.search).get("ref")?.toUpperCase();
       try {
-        if (!localStorage.getItem("solclash_tutorial_seen")) setShowTutorial(true);
+        if (ref && /^[A-Z2-9]{8}$/.test(ref)) localStorage.setItem("solclash_ref", ref);
+      } catch {
+        /* storage unavailable: the invite cannot be remembered */
+      }
+      try {
+        if (!localStorage.getItem("solclash_tutorial_seen") && !c) setShowTutorial(true);
+        if (localStorage.getItem("solclash_name_skipped")) setNameSkipped(true);
       } catch {
         /* storage unavailable: skip the automatic tutorial */
       }
     }, 600);
     return () => clearTimeout(t);
   }, []);
+
+  const skipName = () => {
+    setNameSkipped(true);
+    try {
+      localStorage.setItem("solclash_name_skipped", "1");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // First sign-in without a name: ask once (after the tutorial), unless the player chose "Later".
+  const askName = Boolean(walletAddress) && auth.authed && economy?.wallet === walletAddress && username === null && !showTutorial && !nameSkipped;
 
   const closeTutorial = () => {
     setShowTutorial(false);
@@ -123,6 +156,29 @@ export default function HomePage() {
       setLoadingProfile(true);
       try {
         const res = await fetch("/api/player", { cache: "no-store" });
+        // A saved invite code is claimed once, right after the account exists.
+        let ref: string | null = null;
+        try {
+          ref = localStorage.getItem("solclash_ref");
+        } catch {
+          /* ignore */
+        }
+        if (res.ok && ref) {
+          try {
+            await fetch("/api/referral/claim", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ code: ref }),
+            });
+          } catch {
+            /* network error: the code stays saved for the next visit */
+          }
+          try {
+            localStorage.removeItem("solclash_ref");
+          } catch {
+            /* ignore */
+          }
+        }
         if (res.ok && !cancelled) {
           const data = await res.json();
           setProfile({
@@ -134,6 +190,8 @@ export default function HomePage() {
             wallet: walletAddress,
             shards: data.economy?.shards ?? 0,
             freePacks: data.economy?.freePacks ?? 0,
+            overlordPacks: data.economy?.overlordPacks ?? 0,
+            username: data.username ?? null,
           });
         }
       } finally {
@@ -157,12 +215,18 @@ export default function HomePage() {
         .filter((c): c is CardData => Boolean(c))
     : undefined;
 
-  if (enteredPvp && walletAddress && auth.authed) {
+  if ((enteredPvp || challenge) && walletAddress && auth.authed) {
     return (
       <PvpLobby
         walletAddress={walletAddress}
+        shareHandle={username ?? walletAddress}
+        challengeName={challenge}
         onExit={() => {
           setEnteredPvp(false);
+          if (challenge) {
+            setChallenge(null);
+            window.history.replaceState({}, "", "/");
+          }
           void refreshProfile();
         }}
       />
@@ -246,13 +310,10 @@ export default function HomePage() {
 
       <nav className="relative z-20 max-w-6xl w-full mx-auto px-5 py-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5" aria-label="SolClash home">
-          <span className="relative w-10 h-10 rounded-xl overflow-hidden border border-violet-400/40 shadow-lg shadow-violet-500/30">
-            <Image src="/solclash-icon.webp" alt="" fill sizes="40px" className="object-cover" />
-          </span>
           <span className="font-black text-lg tracking-[0.18em] bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
             SOLCLASH
           </span>
-          <span className="hidden sm:inline text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
             Devnet
           </span>
         </Link>
@@ -320,20 +381,40 @@ export default function HomePage() {
               </button>
             </div>
 
+            {challenge && !(walletAddress && auth.authed) && (
+              <div className="rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 max-w-md text-sm" role="status">
+                <p className="font-bold text-amber-200">You have been challenged!</p>
+                <p className="text-zinc-300 mt-1">
+                  Connect your wallet and sign in to fight {challenge.length > 20 ? `${challenge.slice(0, 4)}…${challenge.slice(-4)}` : challenge}.
+                </p>
+              </div>
+            )}
+
             {walletAddress && auth.authed && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-2 max-w-md">
-                <p className="px-3 pt-2 pb-1 text-xs text-zinc-400">Your collection</p>
+                <div className="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
+                  <p className="text-xs text-zinc-400">Your collection</p>
+                  <button
+                    onClick={() => setNameOpen(true)}
+                    className="flex items-center gap-1.5 text-xs font-bold text-zinc-200 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300 rounded"
+                    aria-label={username ? `Playing as ${username}. Change name` : 'Choose a name'}
+                  >
+                    {username ?? 'Choose a name'}
+                    <Pencil className="w-3 h-3 text-zinc-400" />
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { icon: Layers, tint: 'text-violet-300', title: 'Decks', meta: `${decks.length}/5 saved`, onClick: () => setShowDeckBuilder(true), badge: 0 },
                     { icon: Package, tint: 'text-cyan-300', title: 'Booster packs', meta: 'Buy with SOL', onClick: () => setShowPacksModal(true), badge: 0 },
-                    { icon: Gift, tint: 'text-amber-300', title: 'Free packs', meta: freePacks > 0 ? `${freePacks} ready to open` : 'Win ranked matches', onClick: () => setShowFreePack(true), badge: freePacks },
-                    { icon: Gem, tint: 'text-fuchsia-300', title: 'Craft', meta: `${shards} shards`, onClick: () => setShowCraft(true), badge: 0 },
+                    { icon: Gift, tint: 'text-amber-300', title: 'Free packs', meta: freePacks + overlordPacks > 0 ? `${freePacks + overlordPacks} ready to open` : 'Win ranked matches', onClick: () => setShowFreePack(true), badge: freePacks + overlordPacks },
+                    { icon: BookOpen, tint: 'text-fuchsia-300', title: 'Collection', meta: `${new Set(collection.filter((c) => c.quantity > 0).map((c) => c.card_id)).size}/${CARDS_DATABASE.length} · ${shards} shards`, onClick: () => setShowCollection(true), badge: 0 },
+                    { icon: UserPlus, tint: 'text-emerald-300', title: 'Invite friends', meta: 'Earn free packs and Overlord packs', onClick: () => setShowInvite(true), badge: 0, wide: true },
                   ].map((t) => (
                     <button
                       key={t.title}
                       onClick={t.onClick}
-                      className="relative flex items-center gap-3 text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+                      className={`relative flex items-center gap-3 text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300${"wide" in t && t.wide ? " col-span-2" : ""}`}
                     >
                       <t.icon className={`w-5 h-5 shrink-0 ${t.tint}`} />
                       <span className="min-w-0">
@@ -485,7 +566,11 @@ export default function HomePage() {
       </main>
 
       <footer className="relative z-10 max-w-6xl w-full mx-auto px-5 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-2">
-        <span>© 2026 SolClash</span>
+        <span>© 2026 SolClash · Devnet beta</span>
+        <nav className="flex items-center gap-4" aria-label="Legal">
+          <Link href="/terms" className="hover:text-zinc-300 underline-offset-4 hover:underline">Terms</Link>
+          <Link href="/privacy" className="hover:text-zinc-300 underline-offset-4 hover:underline">Privacy</Link>
+        </nav>
         <SocialLinks />
       </footer>
 
@@ -513,21 +598,35 @@ export default function HomePage() {
       {showFreePack && walletAddress && (
         <FreePackModal
           freePacks={freePacks}
+          overlordPacks={overlordPacks}
           onClose={() => setShowFreePack(false)}
           onOpened={() => void refreshProfile()}
         />
       )}
 
-      {showCraft && walletAddress && (
-        <CraftModal
+      {showInvite && walletAddress && <ReferralModal onClose={() => setShowInvite(false)} />}
+
+      {showCollection && walletAddress && (
+        <CollectionModal
           collection={collection}
           shards={shards}
-          onClose={() => setShowCraft(false)}
-          onCrafted={() => void refreshProfile()}
+          onClose={() => setShowCollection(false)}
+          onChanged={() => void refreshProfile()}
         />
       )}
 
       {showTutorial && <TutorialModal onClose={closeTutorial} />}
+
+      {(nameOpen || askName) && (
+        <UsernameModal
+          current={username}
+          onClose={() => setNameOpen(false)}
+          onSkip={askName && !nameOpen ? skipName : undefined}
+          onSaved={(name) => {
+            if (walletAddress) setEconomy((e) => (e ? { ...e, username: name } : e));
+          }}
+        />
+      )}
     </div>
   );
 }

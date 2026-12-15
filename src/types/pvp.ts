@@ -12,6 +12,8 @@ export interface PvpClientState {
   defenderLp: number;
   hand: CardData[];
   deckCount: number;
+  /** My own display name (username or shortened wallet). */
+  meName: string;
   defender: { wallet: string; name: string; bot: boolean; deckName: string; rating: number };
   status: 'active' | 'finished';
   result?: 'win' | 'loss' | 'draw';
@@ -33,6 +35,8 @@ export interface PvpOpponent {
 
 export interface LeaderboardRow {
   wallet: string;
+  /** Username, or the shortened wallet address when none is set. */
+  name: string;
   rating: number;
   wins: number;
   losses: number;

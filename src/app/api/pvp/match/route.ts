@@ -7,5 +7,5 @@ export async function GET(req: NextRequest) {
   const wallet = getSessionWallet(req);
   if (!wallet) return unauthorized();
   const m = await loadActiveMatch(wallet);
-  return NextResponse.json({ match: m ? toClientState(m) : null });
+  return NextResponse.json({ match: m ? await toClientState(m) : null });
 }

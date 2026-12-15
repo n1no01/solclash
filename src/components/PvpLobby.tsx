@@ -3,9 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { PvpArena } from '@/components/PvpArena';
 import type { LeaderboardRow, PvpClientState, PvpOpponent } from '@/types/pvp';
-import { ArrowLeft, Bot, Crown, Gift, Loader2, RefreshCw, Swords, Trophy } from 'lucide-react';
+import { ArrowLeft, Bot, Crown, Gift, Loader2, RefreshCw, Share2, Swords, Trophy } from 'lucide-react';
 
-const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
 
 interface Me {
   rating: number;
@@ -22,7 +21,22 @@ interface Rewards {
   freePacks: number;
 }
 
-export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onExit: () => void }) {
+export function PvpLobby({
+  walletAddress,
+  shareHandle,
+  challengeName,
+  onExit,
+}: {
+  walletAddress: string;
+  /** Username (or wallet) used in the link people get when I challenge them. */
+  shareHandle: string;
+  /** Opened from a challenge link: the player who challenged me. */
+  challengeName?: string | null;
+  onExit: () => void;
+}) {
+  const [challenged, setChallenged] = useState<PvpOpponent | null>(null);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [rewards, setRewards] = useState<Rewards | null>(null);
   const [opponents, setOpponents] = useState<PvpOpponent[]>([]);
@@ -63,6 +77,41 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  useEffect(() => {
+    if (!challengeName) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const res = await fetch(`/api/pvp/challenge?name=${encodeURIComponent(challengeName)}`, { cache: 'no-store' });
+        const d = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (res.ok) setChallenged(d.opponent);
+        else setChallengeError(d.error ?? 'Could not open this challenge.');
+      } catch {
+        if (!cancelled) setChallengeError('Network error. Try again.');
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [challengeName]);
+
+  const shareLink = () => `${window.location.origin}/challenge/${encodeURIComponent(shareHandle)}`;
+  const shareOnX = () => {
+    const text = 'Think you can beat my SolClash deck? Accept the challenge:';
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareLink())}`, '_blank', 'noopener,noreferrer');
+  };
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
 
   const challenge = async (defender: string) => {
     setBusy(defender);
@@ -123,6 +172,54 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+        </div>
+
+        {challengeError && (
+          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200" role="alert">
+            {challengeError}
+          </div>
+        )}
+
+        {challenged && (
+          <div className="rounded-2xl border border-amber-300/50 bg-gradient-to-r from-amber-300/15 to-fuchsia-400/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-amber-200">Challenge from a link</p>
+              <p className="text-xl font-black truncate">{challenged.name} challenged you</p>
+              <p className="text-xs text-zinc-300 truncate">
+                {challenged.deckName} · Rating {challenged.rating} · {challenged.wins}W / {challenged.losses}L
+              </p>
+            </div>
+            <button
+              onClick={() => void challenge(challenged.wallet)}
+              disabled={busy !== null}
+              className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 disabled:opacity-50 text-zinc-950 font-black px-6 py-3 rounded-xl cursor-pointer shrink-0"
+            >
+              {busy === challenged.wallet ? <Loader2 className="w-4 h-4 animate-spin" /> : <Swords className="w-4 h-4" />}
+              Accept the challenge
+            </button>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-sm">Challenge a friend</p>
+            <p className="text-xs text-zinc-400">Share a link where anyone can try to beat your active deck.</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={shareOnX}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" />
+              Share on X
+            </button>
+            <button
+              onClick={() => void copyLink()}
+              className="px-4 py-2 rounded-xl text-sm font-bold bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer"
+            >
+              {copied ? 'Copied' : 'Copy link'}
+            </button>
+          </div>
         </div>
 
         {me && (
@@ -250,7 +347,7 @@ export function PvpLobby({ walletAddress, onExit }: { walletAddress: string; onE
                     <span className="w-6 text-center text-zinc-500 font-bold">
                       {i === 0 ? <Crown className="w-4 h-4 text-amber-300 inline" /> : i + 1}
                     </span>
-                    <span className="font-mono truncate">{short(r.wallet)}</span>
+                    <span className="font-mono truncate">{r.name}</span>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-black text-amber-300 tabular-nums">{r.rating}</span>

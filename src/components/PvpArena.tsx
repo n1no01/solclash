@@ -243,7 +243,7 @@ export function PvpArena({
     const foe = side === 'foe';
     return (
       <div className="relative flex items-center gap-3 min-w-0">
-        <Heart className={`w-5 h-5 shrink-0 ${foe ? 'text-rose-500 fill-rose-500' : 'text-emerald-400 fill-emerald-400'}`} />
+        <Heart className={`hidden sm:block w-5 h-5 shrink-0 ${foe ? 'text-rose-500 fill-rose-500' : 'text-emerald-400 fill-emerald-400'}`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between text-[11px] font-bold tracking-wider text-zinc-400">
             <span className="truncate">{label}</span>
@@ -288,7 +288,7 @@ export function PvpArena({
           ${side === 'foe' ? 'border-rose-400/20 bg-rose-500/[0.04]' : selected !== null && interactive ? 'border-amber-300/80 bg-amber-300/10 cursor-pointer pulse-ring' : 'border-white/15 bg-white/[0.03]'}
           ${isActive ? '!border-amber-300/70 !bg-amber-300/10' : ''}
           ${interactive && card ? 'cursor-pointer' : ''}`}
-        style={{ width: 'clamp(6.4rem, 19vh, 10.6rem)', height: 'clamp(8.6rem, 25.6vh, 14.2rem)' }}
+        style={{ width: 'clamp(4.4rem, min(19vh, 27vw), 10.6rem)', aspectRatio: '10.6 / 14.2' }}
       >
         {card ? (
           <div className={lunge}>
@@ -319,7 +319,7 @@ export function PvpArena({
         <div className="absolute -bottom-40 right-1/4 w-[32rem] h-[32rem] bg-emerald-500/10 rounded-full blur-3xl" />
       </div>
 
-      <header className="relative z-10 flex items-center gap-3 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
+      <header className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
         <button
           onClick={onExit}
           disabled={busy || phase === 'submitting'}
@@ -329,7 +329,7 @@ export function PvpArena({
           <ArrowLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">PvP lobby</span>
         </button>
-        <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
+        <div className="order-last sm:order-none basis-full sm:basis-0 sm:flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
           {lpBar(`${initial.defender.name} · ${initial.defender.rating}`, foeLp, 'foe')}
           <div className="text-center leading-tight">
             <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
@@ -338,7 +338,7 @@ export function PvpArena({
               <span className="text-zinc-600 text-sm">/{PVP_MAX_ROUNDS}</span>
             </div>
           </div>
-          {lpBar(`YOU · ${short(walletAddress)}`, myLp, 'me')}
+          {lpBar(`YOU · ${initial.meName || short(walletAddress)}`, myLp, 'me')}
         </div>
         <div className="hidden md:block text-[11px] text-zinc-500 w-28 text-right truncate">{initial.defender.deckName}</div>
       </header>
@@ -354,10 +354,10 @@ export function PvpArena({
             <div className="flex-1 h-px bg-gradient-to-r from-transparent to-white/20" />
             <div
               key={`${phase}-${stepIdx}-${history.length}`}
-              className="banner-in flex items-center gap-2 bg-black/60 border border-white/10 rounded-full px-4 py-1.5 text-xs md:text-sm text-zinc-200 max-w-[80%]"
+              className="banner-in flex items-center gap-2 bg-black/60 border border-white/10 rounded-2xl sm:rounded-full px-3 sm:px-4 py-1.5 text-xs md:text-sm text-zinc-200 max-w-[80%]"
             >
               <Info className="w-4 h-4 text-amber-300 shrink-0" />
-              <span className="truncate">{error ?? hint}</span>
+              <span className="line-clamp-2 sm:truncate text-center sm:text-left">{error ?? hint}</span>
             </div>
             <div className="flex-1 h-px bg-gradient-to-l from-transparent to-white/20" />
           </div>
@@ -393,12 +393,12 @@ export function PvpArena({
         </aside>
       </div>
 
-      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex items-center justify-between gap-4">
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-400 w-24">
+      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5 text-xs text-zinc-400 sm:w-24">
           <Layers className="w-4 h-4" />
           Deck {deckCount}
         </div>
-        <div className="flex items-end justify-center gap-2 md:gap-3 min-h-[5.9rem]">
+        <div className="order-first sm:order-none w-full sm:w-auto flex items-end justify-center gap-1.5 sm:gap-2 md:gap-3 sm:min-h-[5.9rem]">
           {hand.map((card, idx) => (
             <div key={`${card.id}-${idx}`} onDoubleClick={() => phase === 'planning' && autoPlace(idx)}>
               <Card
@@ -413,7 +413,7 @@ export function PvpArena({
           ))}
           {hand.length === 0 && <span className="text-xs text-zinc-500 pb-6">Hand empty. All cards are in play.</span>}
         </div>
-        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end">
+        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end ml-auto">
           {busy ? (
             <>
               <button

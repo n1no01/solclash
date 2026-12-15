@@ -69,12 +69,24 @@ export function ratingDelta(
 
 export const shortWallet = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
 
-export function toClientState(
+/** Display name of a player: the username if there is one, otherwise the shortened wallet. */
+export async function displayNames(wallets: string[]): Promise<Record<string, string>> {
+  const real = wallets.filter((w) => !getBot(w));
+  const rows = real.length
+    ? await sql`SELECT wallet_address, username FROM players WHERE wallet_address = ANY(${real})`
+    : [];
+  const byWallet = new Map(rows.map((r) => [r.wallet_address as string, r.username as string | null]));
+  return Object.fromEntries(wallets.map((w) => [w, byWallet.get(w) ?? shortWallet(w)]));
+}
+
+export async function toClientState(
   m: MatchRow,
   extra?: { newRating?: number; freePackEarned?: boolean }
-): PvpClientState {
+): Promise<PvpClientState> {
   const bot = getBot(m.defender);
+  const names = await displayNames([m.attacker, m.defender]);
   return {
+    meName: names[m.attacker],
     matchId: Number(m.id),
     round: m.state.round,
     attackerLp: m.state.attackerLp,
@@ -83,7 +95,7 @@ export function toClientState(
     deckCount: m.state.deck.length,
     defender: {
       wallet: m.defender,
-      name: bot ? bot.name : shortWallet(m.defender),
+      name: bot ? bot.name : names[m.defender],
       bot: Boolean(bot),
       deckName: m.defender_deck_name,
       rating: m.defender_rating,

@@ -57,8 +57,10 @@ export async function GET(req: NextRequest) {
   `;
 
   const eco = await readEconomy(wallet);
+  const prof = await sql`SELECT username, username_changed_at FROM players WHERE wallet_address = ${wallet}`;
   return NextResponse.json({
     wallet,
+    username: (prof[0]?.username as string | null) ?? null,
     collection,
     decks,
     economy: { ...eco, winsNeeded: FREE_PACK_WINS, weekLimit: FREE_PACKS_PER_WEEK },

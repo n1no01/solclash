@@ -376,8 +376,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           ${interactive && card ? 'cursor-pointer' : ''}
         `}
         style={{
-          width: 'clamp(6.4rem, 19vh, 10.6rem)',
-          height: 'clamp(8.6rem, 25.6vh, 14.2rem)',
+          width: 'clamp(4.4rem, min(19vh, 27vw), 10.6rem)',
+          aspectRatio: '10.6 / 14.2',
         }}
       >
         {card ? (
@@ -410,7 +410,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       </div>
 
       {/* Top bar */}
-      <header className="relative z-10 flex items-center gap-3 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
+      <header className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
         <button
           onClick={onDisconnectOrExit}
           className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition cursor-pointer"
@@ -419,7 +419,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           <span className="hidden sm:inline">Lobby</span>
         </button>
 
-        <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
+        <div className="order-last sm:order-none basis-full sm:basis-0 sm:flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
           {renderLpBar("OPPONENT", aiLp, "ai")}
           <div className="text-center leading-tight">
             <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
@@ -431,7 +431,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           {renderLpBar(`YOU · ${shortWallet}`, playerLp, "player")}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 ml-auto sm:ml-0">
           <button
             onClick={() => {
               setSelectedCatalogCard(deckList[0]);
@@ -514,13 +514,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       </div>
 
       {/* Hand + controls */}
-      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex items-center justify-between gap-4">
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-400 w-24">
+      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5 text-xs text-zinc-400 sm:w-24">
           <Layers className="w-4 h-4" />
           Deck {playerDeck.length}
         </div>
 
-        <div className="flex items-end justify-center gap-2 md:gap-3 min-h-[5.9rem]">
+        <div className="order-first sm:order-none w-full sm:w-auto flex items-end justify-center gap-1.5 sm:gap-2 md:gap-3 sm:min-h-[5.9rem]">
           {playerHand.map((card, idx) => (
             <div
               key={`${card.id}-${idx}`}
@@ -541,7 +541,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end">
+        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end ml-auto">
           {busy ? (
             <>
               <button
@@ -615,7 +615,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     }`}
                   >
                     <Card card={card} size="sm" />
-                    <span className="text-[11px] font-bold text-zinc-200 mt-2 truncate w-full text-center">
+                    <span className="text-[11px] font-bold text-zinc-200 mt-2 leading-tight break-words w-full text-center">
                       {card.name}
                     </span>
                   </div>

@@ -97,9 +97,9 @@ export const Card: React.FC<CardProps> = ({
   }[size];
   const dynamicSize: React.CSSProperties | undefined =
     size === 'board'
-      ? { width: 'clamp(5.5rem, 17vh, 9.5rem)', height: 'clamp(7.7rem, 23.8vh, 13.3rem)' }
+      ? { width: 'clamp(3.6rem, min(17vh, 23vw), 9.5rem)', aspectRatio: '9.5 / 13.3' }
       : size === 'hand'
-        ? { width: 'clamp(4.2rem, 11.5vh, 6.8rem)', height: 'clamp(5.9rem, 16.1vh, 9.5rem)' }
+        ? { width: 'clamp(3rem, min(11.5vh, 16.5vw), 6.8rem)', aspectRatio: '6.8 / 9.5' }
         : undefined;
   
   const animClass = anim
@@ -121,6 +121,7 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       onClick={onClick}
+      title={card.name}
       onMouseEnter={() => onHover?.(card)}
       style={dynamicSize}
       className={`${animClass} ${className} group relative bg-gradient-to-b ${style.bg} border ${style.border} ${style.glow}
@@ -135,24 +136,21 @@ export const Card: React.FC<CardProps> = ({
         }
       `}
     >
-      {/* Top Header: Name & Shield */}
-      <div className="flex items-center justify-between gap-1.5 bg-black/55 border border-white/10 rounded-lg px-2 py-1">
-        <span
-          className={`font-bold text-white truncate ${
-            size === 'lg' ? 'text-sm' : size === 'md' ? 'text-xs' : size === 'hand' ? 'text-[9px]' : 'text-[11px]'
-          }`}
-        >
-          {card.name}
-        </span>
-        {hasShield && (
-          <span className="flex items-center justify-center rounded-md bg-cyan-500/20 border border-cyan-400/40 p-0.5 shrink-0" title="Shield Active">
-            <Shield className={`${size === 'lg' ? 'w-4 h-4' : 'w-3 h-3'} text-cyan-300`} />
-          </span>
-        )}
-      </div>
+      {/* Header: only the large card shows the full name up front (it wraps, never cut off).
+          Smaller cards leave the room to the artwork and reveal the name on hover. */}
+      {size === 'lg' && (
+        <div className="flex items-start justify-between gap-1.5 bg-black/55 border border-white/10 rounded-lg px-2 py-1">
+          <span className="font-bold text-white text-sm leading-tight break-words">{card.name}</span>
+          {hasShield && (
+            <span className="flex items-center justify-center rounded-md bg-cyan-500/20 border border-cyan-400/40 p-0.5 shrink-0" title="Shield Active">
+              <Shield className="w-4 h-4 text-cyan-300" />
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Artwork Window */}
-      <div className="relative flex-1 my-1.5 rounded-xl overflow-hidden bg-black/60 border border-white/10 flex items-center justify-center">
+      <div className={`relative flex-1 ${size === 'lg' ? 'my-1.5' : 'mb-1'} rounded-xl overflow-hidden bg-black/60 border border-white/10 flex items-center justify-center`}>
         {!imgError && imgSrc ? (
           <img
             src={imgSrc}
@@ -167,6 +165,23 @@ export const Card: React.FC<CardProps> = ({
               {card.element}
             </span>
           </div>
+        )}
+
+
+        {/* Name on hover (smaller cards). Wraps over the artwork, so long names stay readable. */}
+        {size !== 'lg' && (
+          <span
+            className={`pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/90 via-black/70 to-transparent px-1.5 pt-1 pb-3 font-bold text-white leading-tight text-center break-words opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 ${
+              size === 'md' ? 'text-xs' : size === 'sm' ? 'text-[11px]' : 'text-[10px]'
+            }`}
+          >
+            {card.name}
+          </span>
+        )}
+        {size !== 'lg' && hasShield && (
+          <span className="absolute top-1 right-1 z-20 flex items-center justify-center rounded-md bg-cyan-500/30 border border-cyan-400/50 p-0.5" title="Shield Active">
+            <Shield className="w-3 h-3 text-cyan-200" />
+          </span>
         )}
 
         {/* Effect Tag */}

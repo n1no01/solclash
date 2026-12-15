@@ -27,13 +27,14 @@ export function grantCardStatements(wallet: string, cardIds: string[]) {
 
 export async function readEconomy(wallet: string) {
   const rows = await sql`
-    SELECT shards, free_packs, win_progress,
+    SELECT shards, free_packs, overlord_packs, win_progress,
            CASE WHEN free_week < date_trunc('week', now()) THEN 0 ELSE free_week_count END AS week_count
     FROM players WHERE wallet_address = ${wallet}`;
   const r = rows[0];
   return {
     shards: Number(r?.shards ?? 0),
     freePacks: Number(r?.free_packs ?? 0),
+    overlordPacks: Number(r?.overlord_packs ?? 0),
     winProgress: Number(r?.win_progress ?? 0),
     weekCount: Number(r?.week_count ?? 0),
   };

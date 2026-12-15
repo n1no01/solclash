@@ -900,6 +900,195 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'RARE',
     image: '/cards/inkblot-mimic.webp',
     effect: { type: 'WEAKEN', value: 800, description: 'It copies and corrupts: reduces the ATK of the opposing card in this column by 800.' }
+  },
+  {
+    id: 'c101',
+    name: 'Dune Nomad',
+    atk: 1600,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/dune-nomad.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'A rifle shot from the dunes deals +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c102',
+    name: 'Spore Matriarch',
+    atk: 1950,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/spore-matriarch.webp',
+    effect: { type: 'HEAL', value: 900, description: 'Glowing spores mend your wounds: restores 900 LP to you before combat begins.' }
+  },
+  {
+    id: 'c103',
+    name: 'Blackplume Galesword',
+    atk: 1800,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/blackplume-galesword.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'Twin wind-blades slash the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c104',
+    name: 'Glass Golem',
+    atk: 2000,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/glass-golem.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Prismatic crystal armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c105',
+    name: 'Mire Angler',
+    atk: 1500,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/mire-angler.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Its swamp lantern lures prey and drains 300 LP from your opponent, adding it to yours.' }
+  },
+  {
+    id: 'c106',
+    name: 'Eclipse Vigilante',
+    atk: 1850,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/eclipse-vigilante.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Striking from the rooftops, he deals +400 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c107',
+    name: 'Arcane Grandmaster',
+    atk: 2000,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/arcane-grandmaster.webp',
+    effect: { type: 'BOOST_ALL', value: 350, description: 'A grand spell circle empowers your board: all your cards gain +350 ATK.' }
+  },
+  {
+    id: 'c108',
+    name: 'Echo Bard',
+    atk: 1400,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/echo-bard.webp',
+    effect: { type: 'BOOST_ALL', value: 200, description: 'Her moonlit melody echoes through your lines: all your cards gain +200 ATK.' }
+  },
+  {
+    id: 'c109',
+    name: 'Clockwork Alchemist',
+    atk: 1450,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/clockwork-alchemist.webp',
+    effect: { type: 'HEAL', value: 500, description: 'A bubbling golden elixir restores 500 LP to you before combat begins.' }
+  },
+  {
+    id: 'c110',
+    name: 'Frostburn Monarch',
+    atk: 2500,
+    element: 'FIRE',
+    rarity: 'LEGENDARY',
+    image: '/cards/frostburn-monarch.webp',
+    effect: { type: 'PIERCE', value: 650, description: 'Fire and ice collide in his blade: +650 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c111',
+    name: 'Dark Dreadlord',
+    atk: 2550,
+    element: 'DARK',
+    rarity: 'LEGENDARY',
+    image: '/cards/dark-dreadlord.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'The throne of the void obeys him: destroys the opposing card in the same column before combat!' }
+  },
+  {
+    id: 'c112',
+    name: 'Doomking Necromancer',
+    atk: 2500,
+    element: 'DARK',
+    rarity: 'LEGENDARY',
+    image: '/cards/doomking-necromancer.webp',
+    effect: { type: 'DRAIN', value: 800, description: 'Spectral souls feed their king: drains 800 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c113',
+    name: 'Geomancer Hermit',
+    atk: 1500,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/geomancer-hermit.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'Floating runestones answer his calm: gains +250 ATK for each other EARTH card on your board.' }
+  },
+  {
+    id: 'c114',
+    name: 'Crimson Shogun',
+    atk: 2100,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/crimson-shogun.webp',
+    effect: { type: 'PIERCE', value: 450, description: 'One draw of the blade: +450 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c115',
+    name: 'Valhalla Valkyrie',
+    atk: 2050,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/valhalla-valkyrie.webp',
+    effect: { type: 'PIERCE', value: 500, description: 'Her storm spear flies down the rainbow road: +500 bonus LP damage when breaking through an enemy.' }
+  },
+  {
+    id: 'c116',
+    name: 'Scrapyard Titan',
+    atk: 2200,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/scrapyard-titan.webp',
+    effect: { type: 'NONE', value: 0, description: 'A rusted steam-powered giant. Pure, relentless power with no tricks.' }
+  },
+  {
+    id: 'c117',
+    name: 'Starlight Conductor',
+    atk: 1700,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/starlight-conductor.webp',
+    effect: { type: 'BOOST_ALL', value: 300, description: 'He conducts the stars in harmony: all your cards on the board gain +300 ATK.' }
+  },
+  {
+    id: 'c118',
+    name: 'Mirage Illusionist',
+    atk: 1750,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/mirage-illusionist.webp',
+    effect: { type: 'WEAKEN', value: 800, description: 'A thousand masks confuse the enemy, reducing the ATK of the opposing card in this column by 800.' }
+  },
+  {
+    id: 'c119',
+    name: 'Mirrorforce Sentinel',
+    atk: 2150,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/mirrorforce-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'A barrier of living crystal: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c120',
+    name: 'Venomous Orchid',
+    atk: 1500,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/venomous-orchid.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Its crystal venom drains 300 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c121',
+    name: 'Abyssal Buccaneer',
+    atk: 1550,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/abyssal-buccaneer.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'A cursed captain chills the crew across from him, reducing the ATK of the opposing card in this column by 600.' }
   }
 ];
 

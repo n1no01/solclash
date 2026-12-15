@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const rating = Number(me[0]?.rating ?? 1000);
 
   const rows = await sql`
-    SELECT p.wallet_address, p.rating, p.wins, p.losses, d.name AS deck_name
+    SELECT p.wallet_address, p.username, p.rating, p.wins, p.losses, d.name AS deck_name
     FROM players p
     JOIN decks d ON d.wallet_address = p.wallet_address AND d.is_active
     WHERE p.wallet_address <> ${wallet} AND cardinality(d.card_ids) = 20
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   const players: PvpOpponent[] = rows.map((r) => ({
     wallet: r.wallet_address as string,
-    name: shortWallet(r.wallet_address as string),
+    name: (r.username as string | null) ?? shortWallet(r.wallet_address as string),
     bot: false,
     deckName: r.deck_name as string,
     rating: Number(r.rating),
