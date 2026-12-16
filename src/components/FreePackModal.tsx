@@ -1,5 +1,6 @@
 'use client';
 
+import { bestRarity, flipSfx, sfx } from '@/lib/sound';
 import React, { useState } from 'react';
 import { CardData } from '@/types/game';
 import { Card } from './Card';
@@ -44,6 +45,7 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Could not open the pack.');
       setBursting(true);
+      sfx('packOpen');
       setLeftFree(data.economy.freePacks);
       setLeftOver(data.economy.overlordPacks ?? 0);
       setShardsGained(data.shardsGained ?? 0);
@@ -97,7 +99,10 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
               </div>
               {!allFlipped && (
                 <button
-                  onClick={() => setFlipped(flipped.map(() => true))}
+                  onClick={() => {
+                    sfx(flipSfx(bestRarity(cards)));
+                    setFlipped(flipped.map(() => true));
+                  }}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
                 >
                   Reveal all
@@ -112,7 +117,10 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
                   <div key={`${c.id}-${i}`} className="card-pop" style={{ animationDelay: `${i * 120}ms` }}>
                     <div
                       className={`flip w-28 h-40 cursor-pointer ${isFlipped ? 'is-flipped' : ''}`}
-                      onClick={() => setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)))}
+                      onClick={() => {
+                        if (!flipped[i]) sfx(flipSfx(c.rarity));
+                        setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                      }}
                     >
                       <div className="flip-inner w-28 h-40">
                         <div className="flip-face absolute inset-0">

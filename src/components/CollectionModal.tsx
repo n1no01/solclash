@@ -1,5 +1,6 @@
 'use client';
 
+import { sfx } from '@/lib/sound';
 import React, { useMemo, useState } from 'react';
 import { CARDS_DATABASE } from '@/data/cards';
 import { CRAFT_COST, MAX_COPIES_OWNED, SHARD_VALUE } from '@/data/economy';
@@ -123,6 +124,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
       if (!res.ok) throw new Error(data.error ?? 'Could not craft the card.');
       setBalance(data.economy.shards);
       setOwned(toOwned(data.collection));
+      sfx('craft');
       setMessage({ ok: true, text: `Crafted ${card.name}.` });
       onChanged();
     } catch (e) {

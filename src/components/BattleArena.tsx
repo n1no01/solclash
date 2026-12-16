@@ -1,5 +1,6 @@
 'use client';
 
+import { sfx } from '@/lib/sound';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { buildStarterDeck, CARDS_DATABASE } from '@/data/cards';
 import { BoardCard, CardData } from '@/types/game';
@@ -115,6 +116,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   /* ---------------- Planning ---------------- */
 
   const placeCard = (handIdx: number, slot: number) => {
+    sfx('place');
     const cardToPlace = playerHand[handIdx];
     const existing = playerBoard[slot];
     const nextBoard = [...playerBoard];
@@ -180,6 +182,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     setStepIdx(-1);
     setHistory([]);
     setPhase('reveal');
+    sfx('deploy');
   };
 
   const addFloater = (side: 'player' | 'ai', value: number) => {
@@ -200,6 +203,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     else if (p.aLp <= 0) setGameOver('VICTORY! You claimed the arena!');
     else if (p.pLp <= 0) setGameOver('DEFEAT! Your Life Points reached 0.');
     else if (p.rnd >= MAX_ROUNDS) setGameOver(p.pLp >= p.aLp ? 'VICTORY ON LP!' : 'DEFEAT ON LP!');
+    if (p.pLp <= 0 && p.aLp <= 0) sfx('draw');
+    else if (p.aLp <= 0 || (p.pLp > 0 && p.rnd >= MAX_ROUNDS && p.pLp >= p.aLp)) sfx('win');
+    else if (p.pLp <= 0 || p.rnd >= MAX_ROUNDS) sfx('lose');
   }, []);
 
   // Timeline driver: reveal -> each step -> end
@@ -223,6 +229,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     const step = steps[stepIdx];
     const t0 = setTimeout(() => {
       // apply the snapshot + LP change of this step
+      if (step.playerLpDelta < 0) sfx('hurt');
+      else if (step.aiLpDelta < 0) sfx('hit');
+      else if (step.playerLpDelta > 0 || step.aiLpDelta > 0) sfx('heal');
+      else sfx('clash');
       setPlayerBoard(step.playerBoard);
       setAiBoard(step.aiBoard);
       if (step.playerLpDelta !== 0) {

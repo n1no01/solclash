@@ -1,5 +1,6 @@
 'use client';
 
+import { bestRarity, flipSfx, sfx } from '@/lib/sound';
 import React, { useState } from 'react';
 import { address, isAddress, lamports } from '@solana/kit';
 import { getTransferSolInstruction } from '@solana-program/system';
@@ -94,6 +95,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
       } else {
         // Tear-open animation first, then show the face-down cards.
         setBursting(true);
+        sfx('packOpen');
         setTimeout(() => {
           setRevealedCards(data.pulledCards);
           setShardsGained(data.shardsGained ?? 0);
@@ -147,7 +149,10 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
               </div>
               {!flipped.every(Boolean) && (
                 <button
-                  onClick={() => setFlipped(flipped.map(() => true))}
+                  onClick={() => {
+                    sfx(flipSfx(bestRarity(revealedCards)));
+                    setFlipped(flipped.map(() => true));
+                  }}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
                 >
                   Reveal all
@@ -173,9 +178,10 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
                   >
                     <div
                       className={`flip w-28 h-40 cursor-pointer ${isFlipped ? 'is-flipped' : ''}`}
-                      onClick={() =>
-                        setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)))
-                      }
+                      onClick={() => {
+                        if (!isFlipped) sfx(flipSfx(c.rarity));
+                        setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                      }}
                     >
                       <div className="flip-inner w-28 h-40">
                         <div className="flip-face absolute inset-0">

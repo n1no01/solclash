@@ -1,5 +1,6 @@
 'use client';
 
+import { sfx } from '@/lib/sound';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardCard, CardData } from '@/types/game';
 import { BattleStep, toBoardCard } from '@/lib/BattleEngine';
@@ -57,6 +58,7 @@ export function PvpArena({
   /* ---------- planning ---------- */
 
   const placeCard = (handIdx: number, slot: number) => {
+    sfx('place');
     const card = hand[handIdx];
     const existing = myBoard[slot];
     const nextBoard = [...myBoard];
@@ -117,6 +119,7 @@ export function PvpArena({
       setStepIdx(-1);
       setHistory([]);
       setPhase('reveal');
+      sfx('deploy');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not play the round.');
       setPhase('planning');
@@ -136,7 +139,10 @@ export function PvpArena({
     setMyLp(p.attackerLp);
     setFoeLp(p.defenderLp);
     setPhase('done');
-    if (p.status === 'finished') setFinal(p);
+    if (p.status === 'finished') {
+      setFinal(p);
+      sfx(p.result === 'win' ? 'win' : p.result === 'loss' ? 'lose' : 'draw');
+    }
   }, []);
 
   useEffect(() => {
@@ -155,6 +161,10 @@ export function PvpArena({
     }
     const step = steps[stepIdx];
     const t0 = setTimeout(() => {
+      if (step.playerLpDelta < 0) sfx('hurt');
+      else if (step.aiLpDelta < 0) sfx('hit');
+      else if (step.playerLpDelta > 0 || step.aiLpDelta > 0) sfx('heal');
+      else sfx('clash');
       setMyBoard(step.playerBoard);
       setFoeBoard(step.aiBoard);
       if (step.playerLpDelta !== 0) {

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { onRankedMatchFinished } from '@/lib/referral';
+import { onMatchForQuests } from '@/lib/quests';
+import { getBot } from '@/data/bots';
 import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { resolveBattleRound, toBoardCard } from '@/lib/BattleEngine';
@@ -98,6 +100,19 @@ export async function POST(req: NextRequest) {
       await onRankedMatchFinished(match.attacker);
     } catch (err) {
       console.error('referral hook failed', err);
+    }
+    // Daily quest progress (never blocks the result).
+    try {
+      await onMatchForQuests(match.attacker, {
+        result: outcome,
+        botId: getBot(match.defender)?.id ?? null,
+        rounds: st.round,
+        myLp: attackerLp,
+        myRatingBefore: fin.newRating - fin.delta,
+        opponentRating: Number(match.defender_rating),
+      });
+    } catch (err) {
+      console.error('quest hook failed', err);
     }
     return NextResponse.json({
       steps: result.steps,

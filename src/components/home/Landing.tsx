@@ -1,0 +1,240 @@
+"use client";
+
+import React from "react";
+import { Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets, KeyRound, Play, HelpCircle } from "lucide-react";
+import { Card } from "@/components/Card";
+import { CardFan, pickShowcase } from "./CardFan";
+import { CARDS_DATABASE } from "@/data/cards";
+import type { CardData } from "@/types/game";
+
+const PRIMARY_BTN =
+  "group flex items-center gap-2.5 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 font-black px-8 py-4 rounded-2xl text-base transition cursor-pointer shadow-[0_0_44px_rgba(139,92,246,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300";
+
+const stats = [
+  { value: CARDS_DATABASE.length, label: "cards to collect" },
+  { value: 6, label: "elements" },
+  { value: 6, label: "rounds per match" },
+];
+
+const elements: Array<[string, string]> = [
+  ["Fire", "bg-orange-400"],
+  ["Water", "bg-sky-400"],
+  ["Earth", "bg-amber-600"],
+  ["Wind", "bg-emerald-400"],
+  ["Light", "bg-yellow-200"],
+  ["Dark", "bg-violet-500"],
+];
+
+const effects = [
+  { icon: Crosshair, name: "Pierce", text: "Winning a lane also hits the opponent for bonus life points." },
+  { icon: Heart, name: "Heal", text: "Restores your life points before combat." },
+  { icon: Droplets, name: "Drain", text: "Takes life points from the opponent and gives them to you." },
+  { icon: Shield, name: "Shield", text: "Blocks one destruction or one lost clash." },
+  { icon: TrendingUp, name: "Boost", text: "Adds ATK to every card you have on the board." },
+  { icon: Skull, name: "Destroy", text: "Removes the card in front of it before the clash." },
+  { icon: TrendingDown, name: "Weaken", text: "Lowers the ATK of the card in front of it." },
+  { icon: Link2, name: "Synergy", text: "Gains ATK for every other card of its element on your side." },
+];
+
+const steps = [
+  { title: "Build your deck", text: "You start with 12 different cards (10 Common, 2 Rare). Save up to 5 decks of 20, with at most 2 copies of any card." },
+  { title: "Place cards in three lanes", text: "Effects fire left to right, then each lane clashes on ATK. The higher ATK wins the lane and the difference hits life points." },
+  { title: "Open packs", text: "Pay in devnet SOL. The server checks the transaction on-chain and the cards land in your collection. Epic and Legendary cards come only from packs." },
+  { title: "Climb the ranked ladder", text: "Challenge other players’ decks while they are offline. Every win raises your rating and moves you up the leaderboard." },
+];
+
+interface LandingProps {
+  /** Connected wallet that has not signed in yet, or null. */
+  signedInWallet: string | null;
+  signingIn: boolean;
+  signInReady: boolean;
+  signInError: string | null;
+  challenge: string | null;
+  onPlayGuest: () => void;
+  onSignIn: () => void;
+  onTutorial: () => void;
+}
+
+/** The front page for guests and for wallets that have not signed in yet. */
+export function Landing({ signedInWallet, signingIn, signInReady, signInError, challenge, onPlayGuest, onSignIn, onTutorial }: LandingProps) {
+  // One legendary per lane for the showcase: different elements, so the lanes look different.
+  const legends: CardData[] = [];
+  for (const c of CARDS_DATABASE) {
+    if (c.rarity === "LEGENDARY" && !legends.some((l) => l.element === c.element)) legends.push(c);
+    if (legends.length === 3) break;
+  }
+  const fan = pickShowcase(CARDS_DATABASE.filter((c) => c.rarity === "LEGENDARY" || c.rarity === "EPIC"), 5);
+
+  return (
+    <>
+        {/* Hero */}
+        <section className="grid lg:grid-cols-12 gap-10 items-center min-h-[64vh]">
+          <div className="lg:col-span-6 space-y-6 order-2 lg:order-1">
+            <h1 className="text-5xl sm:text-7xl font-black tracking-tight leading-[1.0] -skew-x-3">
+              Three lanes.
+              <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-300 to-cyan-300">
+                Instant clashes.
+              </span>
+            </h1>
+            <p className="text-zinc-300/90 text-lg max-w-md leading-relaxed">
+              A card battler on Solana. Place up to three cards, watch every lane resolve, and drain your
+              opponent&apos;s life points before round six.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button onClick={onPlayGuest} className={PRIMARY_BTN}>
+                <Play className="w-5 h-5 fill-zinc-950 group-hover:scale-110 transition" />
+                {signedInWallet ? "Enter arena" : "Play as guest"}
+              </button>
+              {signedInWallet && (
+                <button
+                  onClick={onSignIn}
+                  disabled={signingIn || !signInReady}
+                  className="flex items-center gap-2 bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/45 text-cyan-100 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer disabled:opacity-60"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  {signingIn ? "Waiting for signature…" : "Sign in with wallet"}
+                </button>
+              )}
+              <button
+                onClick={onTutorial}
+                className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline px-2 py-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+              >
+                <HelpCircle className="w-4 h-4" />
+                How to play
+              </button>
+            </div>
+
+            {challenge && (
+              <div className="rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 max-w-md text-sm" role="status">
+                <p className="font-bold text-amber-200">You have been challenged!</p>
+                <p className="text-zinc-300 mt-1">
+                  Connect your wallet and sign in to fight {challenge.length > 20 ? `${challenge.slice(0, 4)}…${challenge.slice(-4)}` : challenge}.
+                </p>
+              </div>
+            )}
+
+            <p className="text-xs text-zinc-400 min-h-4" aria-live="polite">
+              {signedInWallet
+                ? (signInError ?? "Sign the free message in your wallet to load your collection.")
+                : "Connect a wallet (top right) to save decks, open packs and play ranked."}
+            </p>
+
+            <dl className="flex flex-wrap gap-x-8 gap-y-3 pt-2 border-t border-white/10">
+              {stats.map((s) => (
+                <div key={s.label} className="pt-3">
+                  <dt className="sr-only">{s.label}</dt>
+                  <dd className="flex items-baseline gap-2">
+                    <span className="text-3xl font-black tabular-nums text-amber-300">{s.value}</span>
+                    <span className="text-sm text-zinc-400">{s.label}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="lg:col-span-6 order-1 lg:order-2">
+            <CardFan cards={fan} />
+          </div>
+        </section>
+
+        {/* Lane showcase */}
+        {legends.length === 3 && (
+          <section className="mt-16" aria-labelledby="legends-title">
+            <h2 id="legends-title" className="text-2xl sm:text-3xl font-black tracking-tight">
+              Legends hold the lanes
+            </h2>
+            <p className="text-zinc-400 mt-2 max-w-xl">
+              Legendary cards come only from booster packs. Each one changes how a lane plays out.
+            </p>
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
+              {legends.map((c, i) => (
+                <article
+                  key={c.id}
+                  className="rounded-3xl border-2 border-dashed border-white/15 bg-white/[0.03] p-5 flex flex-col items-center gap-4 text-center"
+                >
+                  <div className={i === 1 ? 'float-slow' : ''}>
+                    <Card card={c} size="md" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold">{c.name}</h3>
+                    <p className="text-sm text-zinc-400 leading-relaxed mt-1 max-w-[16rem]">{c.effect.description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* How it works */}
+        <section className="mt-20" aria-labelledby="how-title">
+          <h2 id="how-title" className="text-2xl sm:text-3xl font-black tracking-tight">
+            How a match works
+          </h2>
+          <ol className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {steps.map((s, i) => (
+              <li
+                key={s.title}
+                className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 space-y-2 hover:border-violet-300/40 transition-colors"
+              >
+                <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 text-zinc-950 font-black">
+                  {i + 1}
+                </span>
+                <h3 className="font-bold pt-1">{s.title}</h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Elements and effects */}
+        <section className="mt-20 grid lg:grid-cols-12 gap-10" aria-labelledby="effects-title">
+          <div className="lg:col-span-4">
+            <h2 id="effects-title" className="text-2xl sm:text-3xl font-black tracking-tight">
+              Read a card in a glance
+            </h2>
+            <p className="text-zinc-400 mt-2 leading-relaxed">
+              Every card has one element and one effect. Elements matter when you stack the same one on your board.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {elements.map(([name, dot]) => (
+                <li
+                  key={name}
+                  className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm"
+                >
+                  <span className={`w-2.5 h-2.5 rounded-full ${dot}`} />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul className="lg:col-span-8 grid sm:grid-cols-2 gap-3">
+            {effects.map(({ icon: Icon, name, text }) => (
+              <li key={name} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <span className="shrink-0 w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-300/25 text-violet-200 flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="font-bold text-sm">{name}</h3>
+                  <p className="text-sm text-zinc-400 leading-relaxed">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Closing call to action */}
+        <section className="mt-20 rounded-3xl border border-violet-300/25 bg-gradient-to-r from-violet-600/20 via-fuchsia-500/10 to-cyan-400/20 p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Your first match takes two minutes</h2>
+            <p className="text-zinc-300/80 mt-1">No wallet needed to try it. Connect one to save decks and open packs.</p>
+          </div>
+          <button onClick={onPlayGuest} className={PRIMARY_BTN}>
+            <Play className="w-5 h-5 fill-zinc-950 group-hover:scale-110 transition" />
+            {signedInWallet ? 'Enter arena' : 'Play as guest'}
+          </button>
+        </section>
+    </>
+  );
+}

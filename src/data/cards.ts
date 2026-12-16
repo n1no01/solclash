@@ -1089,7 +1089,97 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'COMMON',
     image: '/cards/abyssal-buccaneer.webp',
     effect: { type: 'WEAKEN', value: 600, description: 'A cursed captain chills the crew across from him, reducing the ATK of the opposing card in this column by 600.' }
-  }
+  },
+  {
+    id: 'c122',
+    name: 'Porcelain Puppeteer',
+    atk: 2000,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/porcelain-puppeteer.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'His silver strings tangle the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c123',
+    name: 'Saguaro Outlaw',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/saguaro-outlaw.webp',
+    effect: { type: 'PIERCE', value: 350, description: 'Twin revolvers, one quick draw: +350 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c124',
+    name: 'Chandelier Jellyfish',
+    atk: 1650,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/chandelier-jellyfish.webp',
+    effect: { type: 'HEAL', value: 800, description: 'Its deep-sea glow mends your wounds: restores 800 LP to you before combat begins.' }
+  },
+  {
+    id: 'c125',
+    name: 'Rain-Soaked Gargoyle',
+    atk: 2150,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/rain-soaked-gargoyle.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Cracked stone hides a storm-hardened core: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c126',
+    name: 'Scorpion Pharaoh',
+    atk: 2500,
+    element: 'WIND',
+    rarity: 'LEGENDARY',
+    image: '/cards/scorpion-pharaoh.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'A lightning-charged sting from the sandstorm destroys the opposing card in this column before combat.' }
+  },
+  {
+    id: 'c127',
+    name: 'Snapjaw Flytrap',
+    atk: 1500,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/snapjaw-flytrap.webp',
+    effect: { type: 'DRAIN', value: 300, description: 'Its sticky jaws feed on the swamp: drains 300 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c128',
+    name: 'Crystal Glass Mantis',
+    atk: 1750,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/crystal-glass-mantis.webp',
+    effect: { type: 'BOOST_ALL', value: 300, description: 'Moonlight splits through its crystal body: all your cards on the board gain +300 ATK.' }
+  },
+  {
+    id: 'c129',
+    name: 'Relic Chameleon',
+    atk: 1700,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/relic-chameleon.webp',
+    effect: { type: 'SYNERGY', value: 300, description: 'Ancient runes light up beside its kin: gains +300 ATK for each other LIGHT card on your board.' }
+  },
+  {
+    id: 'c130',
+    name: 'Gargantuan Broodweaver',
+    atk: 2250,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/gargantuan-broodweaver.webp',
+    effect: { type: 'PIERCE', value: 500, description: 'Its webs span the whole valley: +500 bonus LP damage when breaking through an enemy.' }
+  },
+  {
+    id: 'c131',
+    name: 'Shadow Thief',
+    atk: 1450,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/shadow-thief.webp',
+    effect: { type: 'WEAKEN', value: 400, description: 'Its living shadow slips over the opposing card in this column, reducing its ATK by 400.' }
+  },
 ];
 
 /** A deck may contain at most this many copies of the same card. */
