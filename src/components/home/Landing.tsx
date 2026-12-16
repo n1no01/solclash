@@ -34,6 +34,9 @@ const effects = [
   { icon: Skull, name: "Destroy", text: "Removes the card in front of it before the clash." },
   { icon: TrendingDown, name: "Weaken", text: "Lowers the ATK of the card in front of it." },
   { icon: Link2, name: "Synergy", text: "Gains ATK for every other card of its element on your side." },
+  { icon: Shield, name: "Reflect", text: "If this card loses its clash, the winner's owner takes extra damage." },
+  { icon: TrendingUp, name: "Rally", text: "Cards in the lanes next to it gain ATK." },
+  { icon: Skull, name: "Silence", text: "Cancels the effect of the card in front of it for the round." },
 ];
 
 const steps = [

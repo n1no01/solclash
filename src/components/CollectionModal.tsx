@@ -46,6 +46,9 @@ const EFFECT_LABEL: Record<string, string> = {
   SHIELD: 'Shield',
   WEAKEN: 'Weaken',
   SYNERGY: 'Synergy',
+  REFLECT: 'Reflect',
+  RALLY: 'Rally',
+  SILENCE: 'Silence',
 };
 
 type Owned = Record<string, number>;

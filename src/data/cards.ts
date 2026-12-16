@@ -305,7 +305,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'EARTH',
     rarity: 'EPIC',
     image: '/cards/ruin-goliath.webp',
-    effect: { type: 'SHIELD', value: 1, description: 'Ancient stone armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+    effect: { type: 'REFLECT', value: 500, description: 'Ancient stone armor bursts apart: if it loses its clash, the winning player takes 500 extra damage.' }
   },
   {
     id: 'c35',
@@ -377,7 +377,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'EARTH',
     rarity: 'EPIC',
     image: '/cards/thorn-warden.webp',
-    effect: { type: 'DRAIN', value: 500, description: 'Living roots drain 500 LP from your opponent and add it to yours.' }
+    effect: { type: 'REFLECT', value: 500, description: 'Living roots whip back: if it loses its clash, the winning player takes 500 extra damage.' }
   },
   {
     id: 'c43',
@@ -440,7 +440,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'COMMON',
     image: '/cards/nether-stalker.webp',
-    effect: { type: 'WEAKEN', value: 600, description: 'Slips through a rift and saps the opposing card in this column, reducing its ATK by 600.' }
+    effect: { type: 'SILENCE', value: 0, description: 'Slips through a rift and silences the opposing card in this column, so its effect does not fire this round.' }
   },
   {
     id: 'c50',
@@ -476,7 +476,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WATER',
     rarity: 'COMMON',
     image: '/cards/rift-shaman.webp',
-    effect: { type: 'WEAKEN', value: 500, description: 'Spirit runes sap the opposing card in this column, reducing its ATK by 500.' }
+    effect: { type: 'SILENCE', value: 0, description: 'Spirit runes seal the enemy: silences the opposing card in this column, so its effect does not fire this round.' }
   },
   {
     id: 'c54',
@@ -584,7 +584,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'RARE',
     image: '/cards/void-wraith.webp',
-    effect: { type: 'SHIELD', value: 1, description: 'Half in another dimension: enters with a Shield that blocks one destruction effect or battle loss.' }
+    effect: { type: 'REFLECT', value: 400, description: 'Half in another dimension: if it loses its clash, the winning player takes 400 extra damage.' }
   },
   {
     id: 'c66',
@@ -665,7 +665,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WATER',
     rarity: 'RARE',
     image: '/cards/glacier-colossus.webp',
-    effect: { type: 'SHIELD', value: 1, description: 'Armor of ancient ice: enters with a Shield that blocks one destruction effect or battle loss.' }
+    effect: { type: 'REFLECT', value: 400, description: 'Armor of ancient ice shatters outward: if it loses its clash, the winning player takes 400 extra damage.' }
   },
   {
     id: 'c75',
@@ -719,7 +719,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'RARE',
     image: '/cards/chronomancer.webp',
-    effect: { type: 'BOOST_ALL', value: 300, description: 'He bends time in your favor: all your cards on the board gain +300 ATK.' }
+    effect: { type: 'RALLY', value: 350, description: 'He bends time in your favor: the cards in the lanes next to it gain +350 ATK.' }
   },
    {
     id: 'c81',
@@ -746,7 +746,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'EPIC',
     image: '/cards/hollow-roc.webp',
-    effect: { type: 'BOOST_ALL', value: 300, description: 'Its giant wings lift your whole board: all your cards gain +300 ATK.' }
+    effect: { type: 'RALLY', value: 400, description: 'Its giant wings lift the lanes beside it: the cards in the lanes next to it gain +400 ATK.' }
   },
   {
     id: 'c84',
@@ -872,7 +872,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'LIGHT',
     rarity: 'COMMON',
     image: '/cards/chapel-hound.webp',
-    effect: { type: 'SHIELD', value: 1, description: 'A loyal guardian: enters with a Shield that blocks one destruction effect or battle loss.' }
+    effect: { type: 'REFLECT', value: 300, description: 'A loyal guardian: if it loses its clash, the winning player takes 300 extra damage.' }
   },
   {
     id: 'c98',
@@ -899,7 +899,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'RARE',
     image: '/cards/inkblot-mimic.webp',
-    effect: { type: 'WEAKEN', value: 800, description: 'It copies and corrupts: reduces the ATK of the opposing card in this column by 800.' }
+    effect: { type: 'SILENCE', value: 0, description: 'It copies and corrupts: silences the opposing card in this column, so its effect does not fire this round.' }
   },
   {
     id: 'c101',
@@ -971,7 +971,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'COMMON',
     image: '/cards/echo-bard.webp',
-    effect: { type: 'BOOST_ALL', value: 200, description: 'Her moonlit melody echoes through your lines: all your cards gain +200 ATK.' }
+    effect: { type: 'RALLY', value: 250, description: 'Her moonlit melody lifts the lanes beside her: the cards in the lanes next to it gain +250 ATK.' }
   },
   {
     id: 'c109',
@@ -1052,7 +1052,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'LIGHT',
     rarity: 'RARE',
     image: '/cards/starlight-conductor.webp',
-    effect: { type: 'BOOST_ALL', value: 300, description: 'He conducts the stars in harmony: all your cards on the board gain +300 ATK.' }
+    effect: { type: 'RALLY', value: 350, description: 'He conducts the stars in harmony: the cards in the lanes next to it gain +350 ATK.' }
   },
   {
     id: 'c118',
@@ -1061,7 +1061,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'RARE',
     image: '/cards/mirage-illusionist.webp',
-    effect: { type: 'WEAKEN', value: 800, description: 'A thousand masks confuse the enemy, reducing the ATK of the opposing card in this column by 800.' }
+    effect: { type: 'SILENCE', value: 0, description: 'A thousand masks confuse the enemy: silences the opposing card in this column, so its effect does not fire this round.' }
   },
   {
     id: 'c119',
@@ -1079,7 +1079,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'EARTH',
     rarity: 'COMMON',
     image: '/cards/venomous-orchid.webp',
-    effect: { type: 'DRAIN', value: 300, description: 'Its crystal venom drains 300 LP from your opponent and adds it to yours.' }
+    effect: { type: 'REFLECT', value: 300, description: 'Its crystal venom lingers: if it loses its clash, the winning player takes 300 extra damage.' }
   },
   {
     id: 'c121',
@@ -1097,7 +1097,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'EPIC',
     image: '/cards/porcelain-puppeteer.webp',
-    effect: { type: 'WEAKEN', value: 700, description: 'His silver strings tangle the opposing card in this column, reducing its ATK by 700.' }
+    effect: { type: 'SILENCE', value: 0, description: 'His silver strings bind the enemy: silences the opposing card in this column, so its effect does not fire this round.' }
   },
   {
     id: 'c123',
@@ -1124,7 +1124,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'EARTH',
     rarity: 'EPIC',
     image: '/cards/rain-soaked-gargoyle.webp',
-    effect: { type: 'SHIELD', value: 1, description: 'Cracked stone hides a storm-hardened core: enters with a Shield that blocks one destruction effect or battle loss.' }
+    effect: { type: 'REFLECT', value: 500, description: 'Cracked stone hides a storm-hardened core: if it loses its clash, the winning player takes 500 extra damage.' }
   },
   {
     id: 'c126',
@@ -1142,7 +1142,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'EARTH',
     rarity: 'COMMON',
     image: '/cards/snapjaw-flytrap.webp',
-    effect: { type: 'DRAIN', value: 300, description: 'Its sticky jaws feed on the swamp: drains 300 LP from your opponent and adds it to yours.' }
+    effect: { type: 'REFLECT', value: 300, description: 'Its sticky jaws snap shut: if it loses its clash, the winning player takes 300 extra damage.' }
   },
   {
     id: 'c128',
@@ -1151,7 +1151,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'RARE',
     image: '/cards/crystal-glass-mantis.webp',
-    effect: { type: 'BOOST_ALL', value: 300, description: 'Moonlight splits through its crystal body: all your cards on the board gain +300 ATK.' }
+    effect: { type: 'RALLY', value: 350, description: 'Moonlight splits through its crystal body: the cards in the lanes next to it gain +350 ATK.' }
   },
   {
     id: 'c129',
@@ -1178,8 +1178,62 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'COMMON',
     image: '/cards/shadow-thief.webp',
-    effect: { type: 'WEAKEN', value: 400, description: 'Its living shadow slips over the opposing card in this column, reducing its ATK by 400.' }
+    effect: { type: 'SILENCE', value: 0, description: 'Its living shadow smothers the foe: silences the opposing card in this column, so its effect does not fire this round.' }
   },
+    {
+    id: 'c132',
+    name: 'Basalt Moss Crocodile',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/basalt-moss-crocodile.webp',
+    effect: { type: 'REFLECT', value: 400, description: 'Its mossy stone bones crack back at the attacker: if it loses its clash, the winning player takes 400 extra damage.' }
+  },
+  {
+    id: 'c133',
+    name: 'Flame-Hearted Glass Owl',
+    atk: 1900,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/flame-hearted-glass-owl.webp',
+    effect: { type: 'SILENCE', value: 0, description: 'Its unblinking gaze freezes the foe: silences the opposing card in this column, so its effect does not fire this round.' }
+  },
+  {
+    id: 'c134',
+    name: 'Braided Cable Serpent',
+    atk: 1550,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/braided-cable-serpent.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'Steel coils tighten around the opposing card in this column, reducing its ATK by 600.' }
+  },
+  {
+    id: 'c135',
+    name: 'Ink Nebula Jellyfish',
+    atk: 1950,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/ink-nebula-jellyfish.webp',
+    effect: { type: 'DRAIN', value: 600, description: 'Its starlit tendrils siphon the dark: drains 600 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c136',
+    name: 'Cursed Obsidian Queen',
+    atk: 2550,
+    element: 'DARK',
+    rarity: 'LEGENDARY',
+    image: '/cards/cursed-obsidian-queen.webp',
+    effect: { type: 'RALLY', value: 450, description: 'Her cracked court of chess pieces answers the crown: the cards in the lanes next to her gain +450 ATK.' }
+  },
+  {
+    id: 'c137',
+    name: 'Ember Smoke Chameleon',
+    atk: 1450,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/ember-smoke-chameleon.webp',
+    effect: { type: 'SYNERGY', value: 250, description: 'Its smoldering hide flares beside kin: gains +250 ATK for each other FIRE card on your board.' }
+  }
 ];
 
 /** A deck may contain at most this many copies of the same card. */

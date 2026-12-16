@@ -1,4 +1,28 @@
-import { BoardCard, CardData } from '@/types/game';
+import { BoardCard, CardData, ElementType } from '@/types/game';
+
+/** Extra ATK (as a share) a card gets in a clash against an element it beats. Change this to tune the whole game. */
+export const ELEMENT_BONUS = 0.15;
+
+/**
+ * Element advantage. Fire beats Wind, Wind beats Earth, Earth beats Water and Water beats Fire.
+ * Light and Dark beat each other and are neutral against the other four.
+ */
+export const ELEMENT_BEATS: Record<ElementType, ElementType> = {
+  FIRE: 'WIND',
+  WIND: 'EARTH',
+  EARTH: 'WATER',
+  WATER: 'FIRE',
+  LIGHT: 'DARK',
+  DARK: 'LIGHT',
+};
+
+export const hasElementEdge = (attacker: ElementType, defender: ElementType) => ELEMENT_BEATS[attacker] === defender;
+
+/** ATK used in a clash: the current ATK, plus the element bonus when the card has the edge. */
+export function clashAtk(card: BoardCard, foe: BoardCard): number {
+  if (!hasElementEdge(card.element, foe.element)) return card.currentAtk;
+  return Math.round((card.currentAtk * (1 + ELEMENT_BONUS)) / 10) * 10;
+}
 
 export function toBoardCard(card: CardData): BoardCard {
   return {
@@ -11,6 +35,8 @@ export function toBoardCard(card: CardData): BoardCard {
 }
 
 export type StepKind = 'effect' | 'strike' | 'clash' | 'tie' | 'shield';
+
+const cap = (e: string) => e.charAt(0) + e.slice(1).toLowerCase();
 
 /** One visible moment of a round, with a full snapshot of both boards after it happened. */
 export interface BattleStep {
@@ -63,6 +89,19 @@ export function resolveBattleRound(
     });
   };
 
+  // PHASE 0: Silence. Both sides are marked first, so it does not matter who acts first.
+  const silenced: Array<{ foe: BoardCard; text: string }> = [];
+  for (let col = 0; col < 3; col++) {
+    const pCard = pBoard[col];
+    const aiCard = aiBoard[col];
+    if (pCard?.effect.type === 'SILENCE' && aiCard) silenced.push({ foe: aiCard, text: `Your ${pCard.name} silences ${aiCard.name}` });
+    if (aiCard?.effect.type === 'SILENCE' && pCard) silenced.push({ foe: pCard, text: `Enemy ${aiCard.name} silences ${pCard.name}` });
+  }
+  for (const { foe, text } of silenced) {
+    foe.silenced = true;
+    addStep('effect', pBoard.findIndex((c) => c === foe) >= 0 ? pBoard.findIndex((c) => c === foe) : aiBoard.findIndex((c) => c === foe), text, 0, 0);
+  }
+
   // PHASE 1: Effects trigger left-to-right (Column 0, 1, 2)
   for (let col = 0; col < 3; col++) {
     const pCard = pBoard[col];
@@ -85,7 +124,12 @@ export function resolveBattleRound(
     }
   }
 
-  // PHASE 2: Column Clashes
+  // PHASE 2: Column Clashes. A card with the element edge fights with +ELEMENT_BONUS ATK.
+  const pierceOf = (c: BoardCard) => (c.effect.type === 'PIERCE' && !c.silenced ? c.effect.value : 0);
+  const reflectOf = (c: BoardCard) => (c.effect.type === 'REFLECT' && !c.silenced ? c.effect.value : 0);
+  const edgeNote = (winner: BoardCard, loser: BoardCard) =>
+    hasElementEdge(winner.element, loser.element) ? ` (${cap(winner.element)} edge +${Math.round(ELEMENT_BONUS * 100)}%)` : '';
+
   for (let col = 0; col < 3; col++) {
     const pCard = pBoard[col] && !pBoard[col]?.isDestroyed ? pBoard[col] : null;
     const aiCard = aiBoard[col] && !aiBoard[col]?.isDestroyed ? aiBoard[col] : null;
@@ -97,29 +141,33 @@ export function resolveBattleRound(
       playerLpDelta -= aiCard.currentAtk;
       addStep('strike', col, `Enemy ${aiCard.name} strikes directly!`, -aiCard.currentAtk, 0);
     } else if (pCard && aiCard) {
-      if (pCard.currentAtk > aiCard.currentAtk) {
-        const diff = pCard.currentAtk - aiCard.currentAtk;
-        const pierce = pCard.effect.type === 'PIERCE' ? pCard.effect.value : 0;
-        aiLpDelta -= (diff + pierce);
-
+      const pAtk = clashAtk(pCard, aiCard);
+      const aAtk = clashAtk(aiCard, pCard);
+      if (pAtk > aAtk) {
+        const dmg = pAtk - aAtk + pierceOf(pCard);
+        const back = reflectOf(aiCard); // thorns hurt the winner's owner
+        aiLpDelta -= dmg;
+        playerLpDelta -= back;
+        const note = edgeNote(pCard, aiCard) + (back ? ` and takes ${back} reflected damage` : '');
         if (aiCard.hasShield) {
           aiCard.hasShield = false;
-          addStep('shield', col, `${pCard.name} breaks ${aiCard.name}'s Shield`, 0, -(diff + pierce));
+          addStep('shield', col, `${pCard.name} breaks ${aiCard.name}'s Shield${note}`, -back, -dmg);
         } else {
           aiCard.isDestroyed = true;
-          addStep('clash', col, `${pCard.name} destroys ${aiCard.name}`, 0, -(diff + pierce));
+          addStep('clash', col, `${pCard.name} destroys ${aiCard.name}${note}`, -back, -dmg);
         }
-      } else if (aiCard.currentAtk > pCard.currentAtk) {
-        const diff = aiCard.currentAtk - pCard.currentAtk;
-        const pierce = aiCard.effect.type === 'PIERCE' ? aiCard.effect.value : 0;
-        playerLpDelta -= (diff + pierce);
-
+      } else if (aAtk > pAtk) {
+        const dmg = aAtk - pAtk + pierceOf(aiCard);
+        const back = reflectOf(pCard);
+        playerLpDelta -= dmg;
+        aiLpDelta -= back;
+        const note = edgeNote(aiCard, pCard) + (back ? ` and takes ${back} reflected damage` : '');
         if (pCard.hasShield) {
           pCard.hasShield = false;
-          addStep('shield', col, `${aiCard.name} breaks your Shield`, -(diff + pierce), 0);
+          addStep('shield', col, `${aiCard.name} breaks your Shield${note}`, -dmg, -back);
         } else {
           pCard.isDestroyed = true;
-          addStep('clash', col, `${aiCard.name} destroys your ${pCard.name}`, -(diff + pierce), 0);
+          addStep('clash', col, `${aiCard.name} destroys your ${pCard.name}${note}`, -dmg, -back);
         }
       } else {
         if (!pCard.hasShield) pCard.isDestroyed = true;
@@ -145,6 +193,7 @@ function applyEffect(
   callback: (selfLp: number, enemyLp: number, log: string) => void
 ) {
   const prefix = isPlayer ? 'Your' : 'Enemy';
+  if (source.silenced) return; // an enemy Silence stopped this effect
   switch (source.effect.type) {
     case 'BOOST_ALL':
       allyBoard.forEach((c) => {
@@ -185,7 +234,20 @@ function applyEffect(
       }
       break;
     }
-    case 'DESTROY_OPP':
+    case 'RALLY': {
+      // The cards in the lanes right next to this one gain +value ATK.
+      let rallied = 0;
+      for (const side of [col - 1, col + 1]) {
+        const mate = allyBoard[side];
+        if (mate && !mate.isDestroyed) {
+          mate.currentAtk += source.effect.value;
+          rallied++;
+        }
+      }
+      if (rallied > 0) callback(0, 0, `${prefix} ${source.name} rallies ${rallied === 1 ? 'a neighbour' : 'both neighbours'} by +${source.effect.value} ATK`);
+      break;
+    }
+    case 'DESTROY_OPP': {
       const target = enemyBoard[col];
       if (target && !target.isDestroyed) {
         if (target.hasShield) {
@@ -197,5 +259,6 @@ function applyEffect(
         }
       }
       break;
+    }
   }
 }

@@ -15,6 +15,11 @@ const SLIDES = [
     text: 'The lanes resolve from left to right. In each lane the card effects fire first (heal, drain, weaken, destroy and so on), then the two cards clash. The card with the higher ATK wins the lane, and the difference in ATK is dealt to the loser’s life points.',
   },
   {
+    icon: Swords,
+    title: 'Element advantage',
+    text: 'In a clash, a card gets +15% ATK against the element it beats. Fire beats Wind, Wind beats Earth, Earth beats Water and Water beats Fire. Light and Dark beat each other. Direct strikes into an empty lane are not affected, and the lane text tells you when an edge decided the clash.',
+  },
+  {
     icon: Heart,
     title: 'Drain the life points',
     text: 'Both players start with 8000 life points. If a lane is empty, the card across from it hits the opponent directly. A match lasts at most 6 rounds. Reduce your opponent to 0, or have more life points when round 6 ends.',
