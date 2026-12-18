@@ -59,6 +59,14 @@ const ELEMENT_STYLES: Record<
   },
 };
 
+/** Short effect text for the tag on a card: the name, plus the number when the effect has one. */
+export function effectTag(card: CardData | BoardCard): string {
+  const { type, value } = card.effect;
+  const name = type === 'BOOST_ALL' ? 'BOOST' : type === 'DESTROY_OPP' ? 'DESTROY' : type;
+  const hasNumber = value > 0 && type !== 'SHIELD';
+  return hasNumber ? `${name} ${value}` : name;
+}
+
 const RARITY_BADGE: Record<string, string> = {
   COMMON: 'bg-zinc-800 text-zinc-300 border-zinc-600/50',
   RARE: 'bg-sky-500/15 text-sky-300 border-sky-400/40',
@@ -97,9 +105,9 @@ export const Card: React.FC<CardProps> = ({
   }[size];
   const dynamicSize: React.CSSProperties | undefined =
     size === 'board'
-      ? { width: 'clamp(3.6rem, min(17vh, 23vw), 9.5rem)', aspectRatio: '9.5 / 13.3' }
+      ? { width: 'var(--board-w)', aspectRatio: '9.5 / 13.3' }
       : size === 'hand'
-        ? { width: 'clamp(3rem, min(11.5vh, 16.5vw), 6.8rem)', aspectRatio: '6.8 / 9.5' }
+        ? { width: 'var(--hand-w)', aspectRatio: '6.8 / 9.5' }
         : undefined;
   
   const animClass = anim
@@ -129,7 +137,7 @@ export const Card: React.FC<CardProps> = ({
         ${onClick ? 'cursor-pointer' : ''}
         ${
           isSelected
-            ? 'ring-2 ring-amber-300 -translate-y-2.5 scale-[1.03] shadow-[0_12px_30px_rgba(251,191,36,0.28)]'
+            ? 'z-20 ring-2 ring-amber-300 -translate-y-2.5 scale-[1.03] shadow-[0_12px_30px_rgba(251,191,36,0.28)]'
             : onClick
               ? 'hover:-translate-y-1.5 hover:border-white/40'
               : ''
@@ -185,13 +193,19 @@ export const Card: React.FC<CardProps> = ({
         )}
 
         {/* Effect Tag */}
-        {card.effect.type !== 'NONE' && size !== 'hand' && (
+        {card.effect.type !== 'NONE' && (
           <span
-            className={`absolute bottom-1.5 left-1.5 rounded-md border font-bold tracking-wide uppercase backdrop-blur-sm ${
+            className={`absolute rounded-md border font-bold tracking-wide uppercase backdrop-blur-sm whitespace-nowrap ${
               style.badge
-            } ${size === 'lg' ? 'text-[11px] px-2 py-0.5' : 'text-[9px] px-1.5 py-0.5'}`}
+            } ${
+              size === 'lg'
+                ? 'bottom-1.5 left-1.5 text-[11px] px-2 py-0.5'
+                : size === 'hand'
+                  ? 'bottom-0.5 left-0.5 right-0.5 text-center text-[7px] leading-tight px-0.5 py-px overflow-hidden'
+                  : 'bottom-1.5 left-1.5 text-[9px] px-1.5 py-0.5'
+            }`}
           >
-            {card.effect.type.replace('_', ' ')}
+            {effectTag(card)}
           </span>
         )}
 
@@ -208,7 +222,7 @@ export const Card: React.FC<CardProps> = ({
       </div>
 
       {/* Bottom Stats Bar: Element + ATK */}
-      <div className="flex items-center justify-between gap-2 bg-black/65 border border-white/10 rounded-lg px-2.5 py-1">
+      <div className={`flex items-center justify-between gap-1 bg-black/65 border border-white/10 rounded-lg py-1 ${size === 'md' || size === 'lg' ? 'px-2.5 gap-2' : 'px-1.5'}`}>
         <span
           className={`${size === 'hand' ? 'hidden' : ''} font-semibold tracking-wider uppercase text-zinc-400 ${
             size === 'lg' ? 'text-[11px]' : 'text-[9px]'
@@ -217,11 +231,11 @@ export const Card: React.FC<CardProps> = ({
           {card.element}
         </span>
         <div className="flex items-baseline gap-1 font-mono font-black">
-          <span className={`text-[9px] text-zinc-500 ${size === 'hand' ? 'hidden' : ''}`}>ATK</span>
+          <span className={`text-[9px] text-zinc-500 ${size === 'hand' || size === 'board' || size === 'sm' ? 'hidden' : ''}`}>ATK</span>
           <span
             className={`${
               isBoosted ? 'text-emerald-400' : 'text-white'
-            } ${size === 'lg' ? 'text-lg' : size === 'md' ? 'text-sm' : 'text-xs'}`}
+            } ${size === 'lg' ? 'text-lg' : size === 'md' || size === 'board' || size === 'hand' ? 'text-sm' : 'text-xs'}`}
           >
             {currentAtk}
           </span>

@@ -25,6 +25,34 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+/* ---------- Arena sizing ---------- */
+/* Phones held sideways: short and wide. The arena then switches to a three column layout. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+:root {
+  --lane-w: clamp(4.4rem, min(19vh, 27vw), 10.6rem);
+  --board-w: clamp(3.6rem, min(17vh, 23vw), 9.5rem);
+  --hand-w: clamp(3rem, min(11.5vh, 16.5vw), 6.8rem);
+  --panel-w: 14rem;
+}
+/* Phone, portrait: use the full width for the lanes and overlap the hand. */
+@media (max-width: 639px) and (orientation: portrait) {
+  :root {
+    --lane-w: clamp(4.4rem, min(30vw, (100dvh - 22rem) / 2.7), 10.6rem);
+    --board-w: calc(var(--lane-w) * 0.9);
+    --hand-w: clamp(3.4rem, min(20.5vw, 11.5vh), 6.8rem);
+  }
+}
+/* Phone, landscape: the lanes take the height, the info panel and the hand sit on the sides. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --panel-w: clamp(10rem, 24vw, 14rem);
+    --lane-w: min((100dvh - 7rem) / 2.7, (100vw - 2 * var(--panel-w) - 2.5rem) / 3);
+    --board-w: calc(var(--lane-w) * 0.9);
+    --hand-w: 3.4rem;
+  }
+}
+
 /* ---------- Game theme & animations ---------- */
 html { color-scheme: dark; }
 
@@ -131,3 +159,103 @@ html { color-scheme: dark; }
 
 @keyframes rarity-pulse { 0%,100% { filter: drop-shadow(0 0 6px var(--rc)); } 50% { filter: drop-shadow(0 0 22px var(--rc)); } }
 .rarity-glow { animation: rarity-pulse 1.6s ease-in-out infinite; }
+
+/* ---------- Hit effects ---------- */
+@keyframes fx-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+.fx-flash { position: absolute; inset: 0; mix-blend-mode: screen; animation: fx-flash 0.5s ease-out forwards; }
+@keyframes fx-ring {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0.9; }
+  to   { transform: translate(-50%, -50%) scale(var(--s, 2.5)); opacity: 0; }
+}
+.fx-ring { position: absolute; width: 5rem; height: 5rem; border: 3px solid; border-radius: 9999px; animation: fx-ring 0.6s ease-out forwards; }
+@keyframes fx-particle {
+  0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
+}
+.fx-particle { position: absolute; border-radius: 9999px; animation-name: fx-particle; animation-timing-function: cubic-bezier(.1,.7,.3,1); animation-fill-mode: forwards; }
+
+/* The hit that ends a match: white flash, dark edges, black bars, slower cards. */
+@keyframes fx-lethal-white { 0% { opacity: 0; } 8% { opacity: 0.85; } 100% { opacity: 0; } }
+.fx-lethal-white { position: absolute; inset: 0; background: #fff; animation: fx-lethal-white 0.9s ease-out forwards; }
+@keyframes fx-vignette { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.fx-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.78)); animation: fx-vignette 2.4s ease-in-out forwards; }
+@keyframes fx-bar-top { 0% { transform: translateY(-100%); } 12%, 82% { transform: none; } 100% { transform: translateY(-100%); } }
+@keyframes fx-bar-bottom { 0% { transform: translateY(100%); } 12%, 82% { transform: none; } 100% { transform: translateY(100%); } }
+.fx-bar { position: absolute; left: 0; right: 0; height: 9dvh; background: #000; display: flex; align-items: center; justify-content: center; }
+.fx-bar-top { top: 0; animation: fx-bar-top 2.4s ease-in-out forwards; }
+.fx-bar-bottom { bottom: 0; animation: fx-bar-bottom 2.4s ease-in-out forwards; }
+.fx-bar-text { color: #fff; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.5em; opacity: 0.85; }
+.fx-slowmo .card-hit, .fx-slowmo .card-destroyed, .fx-slowmo .card-active,
+.fx-slowmo .lunge-up, .fx-slowmo .lunge-down { animation-duration: 1.9s; }
+
+/* ---------- Legendary summon ---------- */
+.summon-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--c) 42%, transparent) 0%, transparent 58%),
+    radial-gradient(ellipse at center, #0b0a14 0%, #000 100%);
+  animation: sm-in 0.6s ease-out both;
+}
+@keyframes sm-in { from { opacity: 0; } to { opacity: 1; } }
+.summon-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; mix-blend-mode: screen; animation: sm-in 1.2s 1.2s ease-out both; }
+.summon-rays {
+  position: absolute; left: 50%; top: 46%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 34%, transparent) 0 5deg, transparent 5deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 34%); mask-image: radial-gradient(circle, #000 0, transparent 34%);
+  animation: sm-spin 40s linear infinite, sm-in 1.2s 1.4s ease-out both;
+}
+@keyframes sm-spin { to { transform: rotate(360deg); } }
+.summon-ring {
+  position: absolute; left: 50%; top: 46%; width: 24rem; height: 24rem; border-radius: 9999px;
+  border: 2px solid var(--c); box-shadow: 0 0 30px var(--c), inset 0 0 30px var(--c);
+  animation: sm-converge 1.25s cubic-bezier(.5, 0, .8, .6) both; animation-delay: calc(var(--i) * 0.22s + 0.15s);
+}
+@keyframes sm-converge {
+  0%   { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+  25%  { opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(0.12); opacity: 0; }
+}
+.summon-beam {
+  position: absolute; left: 50%; bottom: 0; width: 10rem; height: 100%; transform-origin: bottom; filter: blur(14px);
+  background: linear-gradient(to top, #fff 0%, var(--c) 30%, transparent 100%);
+  animation: sm-beam 1.1s 1.1s ease-out both;
+}
+@keyframes sm-beam {
+  0%   { transform: translateX(-50%) scaleY(0); opacity: 0; }
+  35%  { transform: translateX(-50%) scaleY(1); opacity: 1; }
+  100% { transform: translateX(-50%) scaleY(1); opacity: 0.18; }
+}
+.summon-ember { position: absolute; bottom: -12px; border-radius: 9999px; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: 0; animation-name: sm-ember; animation-iteration-count: infinite; animation-timing-function: ease-in; }
+@keyframes sm-ember {
+  0%   { transform: translate(0, 0) scale(1); opacity: 0; }
+  12%  { opacity: 0.9; }
+  100% { transform: translate(var(--dx), -105dvh) scale(0.3); opacity: 0; }
+}
+.summon-shock {
+  position: absolute; left: 50%; top: 46%; width: 8rem; height: 8rem; border-radius: 9999px; border: 4px solid var(--c);
+  box-shadow: 0 0 40px var(--c); animation: sm-shock 0.95s 1.45s ease-out both;
+}
+@keyframes sm-shock { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(9); opacity: 0; } }
+.summon-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: sm-flash 0.7s 1.42s ease-out both; }
+@keyframes sm-flash { 0% { opacity: 0; } 12% { opacity: 0.8; } 100% { opacity: 0; } }
+.summon-card { opacity: 0; animation: sm-card 0.95s 1.5s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes sm-card {
+  0%   { opacity: 0; transform: translateY(46px) scale(0.5) rotateY(-80deg); }
+  60%  { opacity: 1; transform: translateY(-8px) scale(1.07) rotateY(7deg); }
+  100% { opacity: 1; transform: none; }
+}
+.summon-title { opacity: 0; animation: sm-title 0.8s 2.3s ease-out both; }
+@keyframes sm-title { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.summon-rarity { animation: sm-spacing 1.4s 2.3s ease-out both; }
+@keyframes sm-spacing { from { letter-spacing: 0.1em; } to { letter-spacing: 0.6em; } }
+.summon-hint { opacity: 0; animation: sm-title 0.6s 3.4s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .summon-ring, .summon-beam, .summon-ember, .summon-shock, .summon-flash, .summon-rays { display: none; }
+  .summon-card, .summon-title, .summon-hint, .summon-bg, .summon-rarity { animation-duration: 0.01s; animation-delay: 0s; }
+}
+
+/* ---------- Element circle ---------- */
+.ew-flow { stroke-dasharray: 5 15; animation: ew-flow 1.8s linear infinite; }
+@keyframes ew-flow { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .ew-flow { animation: none; } }

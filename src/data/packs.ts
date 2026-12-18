@@ -41,8 +41,8 @@ export const BOOSTER_PACKS: BoosterPackConfig[] = [
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['COMMON', 'RARE'], weights: { COMMON: 40, RARE: 60, EPIC: 0, LEGENDARY: 0 } },
       { allowedRarities: ['RARE', 'EPIC'], weights: { COMMON: 0, RARE: 85, EPIC: 15, LEGENDARY: 0 } },
-      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 60, EPIC: 40, LEGENDARY: 0 } },
-      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 0, EPIC: 97, LEGENDARY: 3 } },
+      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 50, EPIC: 45, LEGENDARY: 5 } },
+      { allowedRarities: ['EPIC', 'LEGENDARY'], weights: { COMMON: 0, RARE: 0, EPIC: 95, LEGENDARY: 5 } },
     ],
   },
 ];

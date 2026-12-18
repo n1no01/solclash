@@ -4,6 +4,9 @@ import React from "react";
 import { Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets, KeyRound, Play, HelpCircle } from "lucide-react";
 import { Card } from "@/components/Card";
 import { CardFan, pickShowcase } from "./CardFan";
+import { ElementWheel, MATCHUPS } from "./ElementWheel";
+import { ELEMENT_COLOR } from "@/lib/elements";
+import { ELEMENT_BONUS } from "@/lib/BattleEngine";
 import { CARDS_DATABASE } from "@/data/cards";
 import type { CardData } from "@/types/game";
 
@@ -191,6 +194,35 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
           </ol>
         </section>
 
+        {/* Element circle */}
+        <section className="mt-20 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center" aria-labelledby="wheel-title">
+          <div className="lg:col-span-5 space-y-4">
+            <h2 id="wheel-title" className="text-2xl sm:text-3xl font-black tracking-tight">
+              Every element beats one and loses to one
+            </h2>
+            <p className="text-zinc-400 leading-relaxed">
+              Put a card in front of the element it beats and it fights with +{Math.round(ELEMENT_BONUS * 100)}% ATK in that lane.
+              The round log says when an edge decided a clash, so you can plan your lanes around it.
+            </p>
+            <ul className="grid grid-cols-2 gap-2 pt-1">
+              {MATCHUPS.map(({ winner, loser }) => (
+                <li key={winner} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: ELEMENT_COLOR[winner] }} />
+                  <span>
+                    {winner.charAt(0) + winner.slice(1).toLowerCase()}
+                    <span className="text-zinc-500"> beats </span>
+                    {loser.charAt(0) + loser.slice(1).toLowerCase()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-zinc-500">A direct strike into an empty lane gets no bonus.</p>
+          </div>
+          <div className="lg:col-span-7">
+            <ElementWheel className="w-full max-w-[36rem] mx-auto" />
+          </div>
+        </section>
+
         {/* Elements and effects */}
         <section className="mt-20 grid lg:grid-cols-12 gap-10" aria-labelledby="effects-title">
           <div className="lg:col-span-4">
@@ -198,7 +230,7 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
               Read a card in a glance
             </h2>
             <p className="text-zinc-400 mt-2 leading-relaxed">
-              Every card has one element and one effect. Elements matter when you stack the same one on your board.
+              Every card has one element and one effect. Elements matter twice: the right matchup adds ATK in a lane, and stacking one element powers up Synergy cards.
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {elements.map(([name, dot]) => (

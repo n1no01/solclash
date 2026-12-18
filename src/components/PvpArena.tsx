@@ -4,9 +4,13 @@ import { sfx } from '@/lib/sound';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardCard, CardData } from '@/types/game';
 import { BattleStep, toBoardCard } from '@/lib/BattleEngine';
+import { lethalIndex } from '@/lib/fx';
+import { useReducedMotion, useSettings } from '@/lib/settings';
+import { useImpactFx } from '@/components/arena/useImpactFx';
 import { Card } from '@/components/Card';
+import { ArenaShell } from '@/components/arena/ArenaShell';
 import { PVP_MAX_ROUNDS, PVP_START_LP, type PvpClientState } from '@/types/pvp';
-import { ArrowLeft, FastForward, Heart, Info, Layers, ShieldCheck, Swords } from 'lucide-react';
+import { FastForward, Heart, ShieldCheck, Swords } from 'lucide-react';
 
 type Phase = 'planning' | 'submitting' | 'reveal' | 'resolving' | 'done';
 type Board = (BoardCard | null)[];
@@ -24,10 +28,20 @@ export function PvpArena({
   initial,
   walletAddress,
   onExit,
+  playUrl = '/api/pvp/play',
+  matchUrl = '/api/pvp/match',
+  lobbyLabel = 'PvP lobby',
+  onFinal,
 }: {
   initial: PvpClientState;
   walletAddress: string;
   onExit: () => void;
+  /** Endpoints. Ranked PvP by default, the Gauntlet passes its own. */
+  playUrl?: string;
+  matchUrl?: string;
+  lobbyLabel?: string;
+  /** Called once when the match is over. */
+  onFinal?: (final: PvpClientState) => void;
 }) {
   const [round, setRound] = useState(initial.round);
   const [myLp, setMyLp] = useState(initial.attackerLp);
@@ -47,13 +61,14 @@ export function PvpArena({
   const [fast, setFast] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [floaters, setFloaters] = useState<Array<{ id: number; side: 'me' | 'foe'; value: number }>>([]);
+  const [lethalIdx, setLethalIdx] = useState(-1); // the step of this round that ends the match
+  const fx = useImpactFx();
+  const { playStep } = fx;
+  const settings = useSettings();
+  const reduced = useReducedMotion();
+  const slowmoOn = settings.slowmo && !reduced;
   const pending = useRef<PvpClientState | null>(null);
   const floaterId = useRef(0);
-  const logRef = useRef<HTMLUListElement>(null);
-
-  useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
-  }, [history]);
 
   /* ---------- planning ---------- */
 
@@ -74,6 +89,7 @@ export function PvpArena({
   const onSlot = (slot: number) => {
     if (phase !== 'planning') return;
     const existing = myBoard[slot];
+    if (existing) setInspected(existing);
     if (selected !== null) placeCard(selected, slot);
     else if (existing) {
       const nextBoard = [...myBoard];
@@ -102,7 +118,7 @@ export function PvpArena({
     setPhase('submitting');
     setSelected(null);
     try {
-      const res = await fetch('/api/pvp/play', {
+      const res = await fetch(playUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -115,6 +131,7 @@ export function PvpArena({
       const r = data as PlayResponse;
       pending.current = r.match;
       setFoeBoard(r.defenderBoard);
+      setLethalIdx(lethalIndex(r.steps, myLp, foeLp));
       setSteps(r.steps);
       setStepIdx(-1);
       setHistory([]);
@@ -141,9 +158,10 @@ export function PvpArena({
     setPhase('done');
     if (p.status === 'finished') {
       setFinal(p);
+      onFinal?.(p);
       sfx(p.result === 'win' ? 'win' : p.result === 'loss' ? 'lose' : 'draw');
     }
-  }, []);
+  }, [onFinal]);
 
   useEffect(() => {
     if (phase !== 'reveal' && phase !== 'resolving') return;
@@ -161,10 +179,7 @@ export function PvpArena({
     }
     const step = steps[stepIdx];
     const t0 = setTimeout(() => {
-      if (step.playerLpDelta < 0) sfx('hurt');
-      else if (step.aiLpDelta < 0) sfx('hit');
-      else if (step.playerLpDelta > 0 || step.aiLpDelta > 0) sfx('heal');
-      else sfx('clash');
+      playStep(step, stepIdx === lethalIdx);
       setMyBoard(step.playerBoard);
       setFoeBoard(step.aiBoard);
       if (step.playerLpDelta !== 0) {
@@ -177,12 +192,14 @@ export function PvpArena({
       }
       setHistory((h) => [...h, `Lane ${step.col + 1}: ${step.text}`]);
     }, 450 * k);
-    const t1 = setTimeout(() => setStepIdx((i) => i + 1), 1900 * k);
+    // The final blow of the match is held longer, so it plays in slow motion.
+    const hold = stepIdx === lethalIdx && slowmoOn && !fast ? 3400 : 1900;
+    const t1 = setTimeout(() => setStepIdx((i) => i + 1), hold * k);
     return () => {
       clearTimeout(t0);
       clearTimeout(t1);
     };
-  }, [phase, stepIdx, steps, fast, finishRound]);
+  }, [phase, stepIdx, steps, fast, finishRound, lethalIdx, slowmoOn, playStep]);
 
   const skip = () => {
     if (phase !== 'reveal' && phase !== 'resolving') return;
@@ -199,7 +216,7 @@ export function PvpArena({
   const nextRound = async () => {
     // `pending` was consumed in finishRound, so the next hand comes from the server again.
     try {
-      const res = await fetch('/api/pvp/match', { cache: 'no-store' });
+      const res = await fetch(matchUrl, { cache: 'no-store' });
       const data = await res.json();
       const m = data.match as PvpClientState | null;
       if (!m) throw new Error('The match is no longer active.');
@@ -293,12 +310,13 @@ export function PvpArena({
         : '';
     return (
       <div
+        data-lane={`${side}-${idx}`}
         onClick={interactive ? () => onSlot(idx) : undefined}
         className={`relative rounded-2xl border-2 border-dashed flex items-center justify-center transition-colors duration-300
           ${side === 'foe' ? 'border-rose-400/20 bg-rose-500/[0.04]' : selected !== null && interactive ? 'border-amber-300/80 bg-amber-300/10 cursor-pointer pulse-ring' : 'border-white/15 bg-white/[0.03]'}
           ${isActive ? '!border-amber-300/70 !bg-amber-300/10' : ''}
           ${interactive && card ? 'cursor-pointer' : ''}`}
-        style={{ width: 'clamp(4.4rem, min(19vh, 27vw), 10.6rem)', aspectRatio: '10.6 / 14.2' }}
+        style={{ width: 'var(--lane-w)', aspectRatio: '10.6 / 14.2' }}
       >
         {card ? (
           <div className={lunge}>
@@ -308,6 +326,7 @@ export function PvpArena({
               faceDown={side === 'foe' && (phase === 'planning' || phase === 'submitting')}
               anim={animFor(side, card, idx)}
               onHover={(c) => c && setInspected(c)}
+              onClick={side === 'foe' ? () => setInspected(card) : undefined}
             />
           </div>
         ) : (
@@ -323,24 +342,17 @@ export function PvpArena({
     final?.result === 'win' ? 'VICTORY!' : final?.result === 'loss' ? 'DEFEAT' : 'DRAW';
 
   return (
-    <main className="h-dvh w-screen overflow-hidden bg-[#06070d] text-zinc-100 flex flex-col select-none relative">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/4 w-[32rem] h-[32rem] bg-violet-600/15 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 right-1/4 w-[32rem] h-[32rem] bg-emerald-500/10 rounded-full blur-3xl" />
-      </div>
-
-      <header className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
-        <button
-          onClick={onExit}
-          disabled={busy || phase === 'submitting'}
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition cursor-pointer disabled:opacity-40"
-          title="Leave. The match stays open and you can resume it from the PvP lobby."
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">PvP lobby</span>
-        </button>
-        <div className="order-last sm:order-none basis-full sm:basis-0 sm:flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
-          {lpBar(`${initial.defender.name} · ${initial.defender.rating}`, foeLp, 'foe')}
+    <ArenaShell
+      shakeEl={fx.shakeEl}
+      fxLayer={fx.layer}
+      slowmo={Boolean(currentStep) && stepIdx === lethalIdx && slowmoOn}
+      backLabel={lobbyLabel}
+      onBack={onExit}
+      backDisabled={busy || phase === 'submitting'}
+      backTitle="Leave. The match stays open and you can resume it from the lobby."
+      lpBars={
+        <>
+          {lpBar(`${initial.defender.name}${initial.defender.rating > 0 ? ` · ${initial.defender.rating}` : ''}`, foeLp, 'foe')}
           <div className="text-center leading-tight">
             <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
             <div className="font-black text-lg text-amber-300">
@@ -349,66 +361,22 @@ export function PvpArena({
             </div>
           </div>
           {lpBar(`YOU · ${initial.meName || short(walletAddress)}`, myLp, 'me')}
-        </div>
-        <div className="hidden md:block text-[11px] text-zinc-500 w-28 text-right truncate">{initial.defender.deckName}</div>
-      </header>
-
-      <div className="relative z-10 flex-1 min-h-0 flex">
-        <section className="flex-1 min-w-0 flex flex-col items-center justify-evenly py-2">
-          <div className="grid grid-cols-3 gap-3 md:gap-6">
-            {[0, 1, 2].map((i) => (
-              <React.Fragment key={i}>{lane('foe', i)}</React.Fragment>
-            ))}
-          </div>
-          <div className="w-full max-w-3xl px-3 flex items-center gap-3">
-            <div className="flex-1 h-px bg-gradient-to-r from-transparent to-white/20" />
-            <div
-              key={`${phase}-${stepIdx}-${history.length}`}
-              className="banner-in flex items-center gap-2 bg-black/60 border border-white/10 rounded-2xl sm:rounded-full px-3 sm:px-4 py-1.5 text-xs md:text-sm text-zinc-200 max-w-[80%]"
-            >
-              <Info className="w-4 h-4 text-amber-300 shrink-0" />
-              <span className="line-clamp-2 sm:truncate text-center sm:text-left">{error ?? hint}</span>
-            </div>
-            <div className="flex-1 h-px bg-gradient-to-l from-transparent to-white/20" />
-          </div>
-          <div className="grid grid-cols-3 gap-3 md:gap-6">
-            {[0, 1, 2].map((i) => (
-              <React.Fragment key={i}>{lane('me', i)}</React.Fragment>
-            ))}
-          </div>
-        </section>
-
-        <aside className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col gap-3 p-3 border-l border-white/10 bg-black/25 backdrop-blur-md min-h-0">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 flex flex-col items-center gap-2">
-            {inspected ? (
-              <>
-                <Card card={inspected} size="md" />
-                <p className="text-xs text-zinc-300 leading-relaxed text-center">{inspected.effect.description}</p>
-              </>
-            ) : (
-              <p className="text-xs text-zinc-500 py-8 text-center">Hover over a card to read its effect.</p>
-            )}
-          </div>
-          <div className="flex-1 min-h-0 rounded-2xl border border-white/10 bg-white/[0.03] p-3 flex flex-col">
-            <h3 className="text-[11px] font-bold tracking-widest text-zinc-400 mb-2">ROUND LOG</h3>
-            <ul ref={logRef} className="flex-1 overflow-y-auto space-y-1.5 text-xs text-zinc-300">
-              {history.length === 0 && <li className="text-zinc-600">Nothing yet.</li>}
-              {history.map((h, i) => (
-                <li key={i} className="banner-in border-l-2 border-amber-300/50 pl-2">
-                  {h}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-      </div>
-
-      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1.5 text-xs text-zinc-400 sm:w-24">
-          <Layers className="w-4 h-4" />
-          Deck {deckCount}
-        </div>
-        <div className="order-first sm:order-none w-full sm:w-auto flex items-end justify-center gap-1.5 sm:gap-2 md:gap-3 sm:min-h-[5.9rem]">
+        </>
+      }
+      headerRight={<div className="hidden md:block text-[11px] text-zinc-500 max-w-36 text-right truncate">{initial.defender.deckName}</div>}
+      foeLanes={[0, 1, 2].map((i) => (
+        <React.Fragment key={i}>{lane('foe', i)}</React.Fragment>
+      ))}
+      myLanes={[0, 1, 2].map((i) => (
+        <React.Fragment key={i}>{lane('me', i)}</React.Fragment>
+      ))}
+      banner={error ?? hint}
+      bannerKey={`${phase}-${stepIdx}-${history.length}`}
+      inspected={inspected}
+      history={history}
+      deckCount={deckCount}
+      hand={
+        <>
           {hand.map((card, idx) => (
             <div key={`${card.id}-${idx}`} onDoubleClick={() => phase === 'planning' && autoPlace(idx)}>
               <Card
@@ -422,47 +390,47 @@ export function PvpArena({
             </div>
           ))}
           {hand.length === 0 && <span className="text-xs text-zinc-500 pb-6">Hand empty. All cards are in play.</span>}
-        </div>
-        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end ml-auto">
-          {busy ? (
-            <>
-              <button
-                onClick={() => setFast((f) => !f)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${fast ? 'bg-amber-300/20 border-amber-300/50 text-amber-200' : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'}`}
-              >
-                {fast ? 'Fast' : 'Normal'}
-              </button>
-              <button
-                onClick={skip}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/15 transition cursor-pointer"
-              >
-                <FastForward className="w-4 h-4" />
-                Skip
-              </button>
-            </>
-          ) : phase === 'done' && !final ? (
+        </>
+      }
+      actions={
+        busy ? (
+          <>
             <button
-              onClick={nextRound}
-              className="bg-gradient-to-r from-violet-400 to-fuchsia-400 hover:brightness-110 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer"
+              onClick={() => setFast((f) => !f)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${fast ? 'bg-amber-300/20 border-amber-300/50 text-amber-200' : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'}`}
             >
-              Next round
+              {fast ? 'Fast' : 'Normal'}
             </button>
-          ) : (
             <button
-              onClick={submit}
-              disabled={phase !== 'planning' || (placed === 0 && hand.length > 0)}
-              className="flex items-center gap-2 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:brightness-110 disabled:opacity-40 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+              onClick={skip}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/15 transition cursor-pointer"
             >
-              <Swords className="w-4 h-4" />
-              BATTLE{placed > 0 ? ` (${placed}/3)` : ''}
+              <FastForward className="w-4 h-4" />
+              Skip
             </button>
-          )}
-        </div>
-      </footer>
-
+          </>
+        ) : phase === 'done' && !final ? (
+          <button
+            onClick={nextRound}
+            className="bg-gradient-to-r from-violet-400 to-fuchsia-400 hover:brightness-110 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer"
+          >
+            Next round
+          </button>
+        ) : (
+          <button
+            onClick={submit}
+            disabled={phase !== 'planning' || (placed === 0 && hand.length > 0)}
+            className="flex items-center gap-2 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:brightness-110 disabled:opacity-40 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+          >
+            <Swords className="w-4 h-4" />
+            BATTLE{placed > 0 ? ` (${placed}/3)` : ''}
+          </button>
+        )
+      }
+    >
       {final && phase === 'done' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-white/15 p-8 rounded-3xl text-center max-w-md w-full space-y-4 shadow-2xl banner-in">
+          <div className="bg-zinc-900 border border-white/15 p-6 short:p-4 rounded-3xl text-center max-w-md w-full max-h-[94dvh] overflow-y-auto space-y-4 short:space-y-2 shadow-2xl banner-in">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-300 mx-auto">
               <ShieldCheck className="w-6 h-6" />
             </div>
@@ -471,14 +439,28 @@ export function PvpArena({
               Final: You <span className="text-emerald-400 font-bold">{final.attackerLp} LP</span> · Defender{' '}
               <span className="text-rose-400 font-bold">{final.defenderLp} LP</span>
             </p>
-            <p className="text-sm">
-              Rating{' '}
-              <span className={`font-black ${(final.ratingDelta ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                {(final.ratingDelta ?? 0) >= 0 ? '+' : ''}
-                {final.ratingDelta ?? 0}
-              </span>
-              {final.newRating !== undefined && <span className="text-zinc-400"> → {final.newRating}</span>}
-            </p>
+            {final.gauntlet ? (
+              <div className="text-sm space-y-2">
+                <p>
+                  Wins <span className="font-black text-emerald-300">{final.gauntlet.wins}/{final.gauntlet.maxWins}</span>
+                  {' · '}Losses <span className="font-black text-rose-300">{final.gauntlet.losses}/{final.gauntlet.maxLosses}</span>
+                </p>
+                {final.gauntlet.over && (
+                  <p className="font-bold text-amber-200 bg-amber-300/10 border border-amber-300/30 rounded-xl px-4 py-2">
+                    Run over. Reward: {final.gauntlet.shards} shards{final.gauntlet.pack > 0 ? ' and a free pack' : ''}.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm">
+                Rating{' '}
+                <span className={`font-black ${(final.ratingDelta ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {(final.ratingDelta ?? 0) >= 0 ? '+' : ''}
+                  {final.ratingDelta ?? 0}
+                </span>
+                {final.newRating !== undefined && <span className="text-zinc-400"> → {final.newRating}</span>}
+              </p>
+            )}
             {final.freePackEarned && (
               <p className="text-sm font-bold text-amber-200 bg-amber-300/10 border border-amber-300/30 rounded-xl px-4 py-2">
                 You earned a free pack! Open it from the home page.
@@ -488,11 +470,11 @@ export function PvpArena({
               onClick={onExit}
               className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
             >
-              Back to PvP lobby
+              {final.gauntlet ? (final.gauntlet.over ? 'See the rewards' : 'Continue') : 'Back to PvP lobby'}
             </button>
           </div>
         </div>
       )}
-    </main>
+    </ArenaShell>
   );
 }

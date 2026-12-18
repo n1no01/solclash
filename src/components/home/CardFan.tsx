@@ -25,7 +25,7 @@ export function CardFan({ cards }: { cards: CardData[] }) {
         const mid = slot === 2;
         return (
           <div
-            key={card.id}
+            key={`${card.id}-${slot}`}
             className={`relative -mx-8 transition-transform duration-300 hover:-translate-y-3 hover:z-30 ${
               slot === 0 || slot === 4 ? 'hidden sm:block' : ''
             } ${mid ? 'z-20 scale-105 float-slow' : slot === 1 || slot === 3 ? 'z-10' : 'z-0'}`}

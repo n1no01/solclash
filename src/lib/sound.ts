@@ -25,11 +25,17 @@ export type Sfx =
   | 'win'
   | 'lose'
   | 'draw'
-  | 'error';
+  | 'error'
+  | 'impact'
+  | 'slam'
+  | 'summon'
+  | 'summonBoom';
 
 const KEY = 'solclash_muted';
+const VOL_KEY = 'solclash_volume';
 const listeners = new Set<() => void>();
 let muted = false;
+let volume = 1;
 let loaded = false;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -39,6 +45,8 @@ function load() {
   loaded = true;
   try {
     muted = localStorage.getItem(KEY) === '1';
+    const v = Number(localStorage.getItem(VOL_KEY));
+    if (localStorage.getItem(VOL_KEY) !== null && Number.isFinite(v)) volume = Math.min(1, Math.max(0, v));
   } catch {
     /* storage unavailable: sound stays on */
   }
@@ -58,6 +66,35 @@ export function setMuted(value: boolean) {
     /* ignore */
   }
   listeners.forEach((l) => l());
+}
+
+export function getVolume(): number {
+  load();
+  return volume;
+}
+
+/** Master volume from 0 to 1. */
+export function setVolume(value: number) {
+  load();
+  volume = Math.min(1, Math.max(0, value));
+  if (master) master.gain.value = 0.5 * volume;
+  try {
+    localStorage.setItem(VOL_KEY, String(volume));
+  } catch {
+    /* ignore */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useVolume(): number {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => getVolume(),
+    () => 1
+  );
 }
 
 /** Reactive mute state for the toggle button. The server render always shows "sound on". */
@@ -80,7 +117,7 @@ function audio(): { c: AudioContext; out: GainNode } | null {
     try {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = 0.5 * volume;
       master.connect(ctx.destination);
     } catch {
       return null;
@@ -217,6 +254,29 @@ const RECIPES: Record<Sfx, (a: { c: AudioContext; out: GainNode }) => void> = {
   draw: (a) => {
     tone(a, { freq: D5, dur: 0.3, type: 'triangle', vol: 0.25 });
     tone(a, { at: 0.25, freq: D5, dur: 0.5, type: 'triangle', vol: 0.25 });
+  },
+  impact: (a) => {
+    tone(a, { freq: 95, to: 40, dur: 0.32, type: 'sine', vol: 0.65 });
+    noise(a, 0, 0.18, 0.38, 2600);
+    tone(a, { freq: 220, to: 60, dur: 0.2, type: 'sawtooth', vol: 0.12 });
+  },
+  slam: (a) => {
+    tone(a, { freq: 70, to: 26, dur: 0.7, type: 'sine', vol: 0.85 });
+    noise(a, 0, 0.55, 0.5, 3400);
+    tone(a, { at: 0.02, freq: 420, to: 90, dur: 0.28, type: 'square', vol: 0.15 });
+    tone(a, { at: 0.14, freq: 55, dur: 0.9, type: 'sine', vol: 0.4 });
+  },
+  summon: (a) => {
+    noise(a, 0, 1.5, 0.14, 1400);
+    noise(a, 0.3, 1.2, 0.12, 9000, 2500);
+    tone(a, { freq: 80, to: 440, dur: 1.5, type: 'sawtooth', vol: 0.1 });
+    tone(a, { freq: 50, to: 120, dur: 1.5, type: 'sine', vol: 0.3 });
+  },
+  summonBoom: (a) => {
+    tone(a, { freq: 62, to: 28, dur: 1.1, type: 'sine', vol: 0.85 });
+    noise(a, 0, 0.7, 0.45, 3800);
+    [C5, E5, G5, C6, G6].forEach((f, i) => tone(a, { at: 0.04 + i * 0.05, freq: f, dur: 1.7, type: 'triangle', vol: 0.15 }));
+    noise(a, 0.1, 1.2, 0.12, 12000, 4000);
   },
   error: (a) => {
     tone(a, { freq: 200, dur: 0.12, type: 'square', vol: 0.15 });

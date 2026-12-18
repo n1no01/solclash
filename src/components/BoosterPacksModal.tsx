@@ -11,6 +11,7 @@ import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, BoosterPackConfig } from '@/data/packs';
 import { CardData } from '@/types/game';
 import { Card } from './Card';
+import { useSummon } from './SummonOverlay';
 import { PackArt } from './PackArt';
 import { Package, X, Sparkles } from 'lucide-react';
 
@@ -33,6 +34,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
   const [buyingPackId, setBuyingPackId] = useState<'standard' | 'elite' | null>(null);
   const [revealedCards, setRevealedCards] = useState<CardData[] | null>(null);
   const [flipped, setFlipped] = useState<boolean[]>([]);
+  const summon = useSummon();
   const [stage, setStage] = useState<'wallet' | 'verify'>('wallet');
   const [bursting, setBursting] = useState(false);
   const [openingPack, setOpeningPack] = useState<'standard' | 'elite' | null>(null);
@@ -150,8 +152,11 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
               {!flipped.every(Boolean) && (
                 <button
                   onClick={() => {
+                    const flipAll = () => setFlipped(flipped.map(() => true));
+                    const legend = revealedCards.find((c, i) => c.rarity === 'LEGENDARY' && !flipped[i]);
+                    if (legend && summon.play(legend, flipAll)) return;
                     sfx(flipSfx(bestRarity(revealedCards)));
-                    setFlipped(flipped.map(() => true));
+                    flipAll();
                   }}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
                 >
@@ -179,8 +184,11 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
                     <div
                       className={`flip w-28 h-40 cursor-pointer ${isFlipped ? 'is-flipped' : ''}`}
                       onClick={() => {
-                        if (!isFlipped) sfx(flipSfx(c.rarity));
-                        setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                        if (isFlipped) return;
+                        const flip = () => setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                        if (c.rarity === 'LEGENDARY' && summon.play(c, flip)) return;
+                        sfx(flipSfx(c.rarity));
+                        flip();
                       }}
                     >
                       <div className="flip-inner w-28 h-40">
@@ -249,6 +257,7 @@ export const BoosterPacksModal: React.FC<BoosterPacksModalProps> = ({
           </div>
         )}
       </div>
+      {summon.overlay}
     </div>
   );
 };

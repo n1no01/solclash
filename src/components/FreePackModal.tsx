@@ -4,6 +4,7 @@ import { bestRarity, flipSfx, sfx } from '@/lib/sound';
 import React, { useState } from 'react';
 import { CardData } from '@/types/game';
 import { Card } from './Card';
+import { useSummon } from './SummonOverlay';
 import { PackArt } from './PackArt';
 import { FREE_PACK } from '@/data/freePack';
 import { Gift, Loader2, Sparkles, X } from 'lucide-react';
@@ -31,6 +32,7 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
   const [flipped, setFlipped] = useState<boolean[]>([]);
   const [shardsGained, setShardsGained] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const summon = useSummon();
 
   const open = async (k: 'free' | 'overlord' = kind) => {
     setBusy(true);
@@ -100,8 +102,11 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
               {!allFlipped && (
                 <button
                   onClick={() => {
+                    const flipAll = () => setFlipped(flipped.map(() => true));
+                    const legend = cards.find((c, i) => c.rarity === 'LEGENDARY' && !flipped[i]);
+                    if (legend && summon.play(legend, flipAll)) return;
                     sfx(flipSfx(bestRarity(cards)));
-                    setFlipped(flipped.map(() => true));
+                    flipAll();
                   }}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
                 >
@@ -118,8 +123,11 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
                     <div
                       className={`flip w-28 h-40 cursor-pointer ${isFlipped ? 'is-flipped' : ''}`}
                       onClick={() => {
-                        if (!flipped[i]) sfx(flipSfx(c.rarity));
-                        setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                        if (flipped[i]) return;
+                        const flip = () => setFlipped((f) => f.map((v, idx) => (idx === i ? true : v)));
+                        if (c.rarity === 'LEGENDARY' && summon.play(c, flip)) return;
+                        sfx(flipSfx(c.rarity));
+                        flip();
                       }}
                     >
                       <div className="flip-inner w-28 h-40">
@@ -211,6 +219,7 @@ export function FreePackModal({ freePacks, overlordPacks = 0, onClose, onOpened 
           </div>
         )}
       </div>
+      {summon.overlay}
     </div>
   );
 }

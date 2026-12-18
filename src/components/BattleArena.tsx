@@ -5,18 +5,20 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { buildStarterDeck, CARDS_DATABASE } from '@/data/cards';
 import { BoardCard, CardData } from '@/types/game';
 import { BattleStep, resolveBattleRound, toBoardCard } from '@/lib/BattleEngine';
+import { lethalIndex } from '@/lib/fx';
+import { useReducedMotion, useSettings } from '@/lib/settings';
+import { useImpactFx } from '@/components/arena/useImpactFx';
 import { Card } from '@/components/Card';
+import { ArenaShell } from '@/components/arena/ArenaShell';
+import type { GuidedScript } from '@/data/guided';
 import {
   Swords,
   RotateCcw,
   BookOpen,
   X,
   Heart,
-  ArrowLeft,
   ShieldCheck,
   FastForward,
-  Layers,
-  Info,
 } from 'lucide-react';
 
 const MAX_LP = 8000;
@@ -31,6 +33,16 @@ interface BattleArenaProps {
   activeDeckCards?: CardData[];
   activeDeckName?: string;
   onDisconnectOrExit: () => void;
+  /** Scripted tutorial match. Must be a stable object (create it once), or the match restarts on every render. */
+  script?: GuidedScript;
+  /** Opponent deck (20 cards, must be stable). Without it the opponent plays the starter deck. */
+  foeDeck?: CardData[];
+  foeName?: string;
+  /** Hide the restart button, so a result cannot be rerolled. */
+  locked?: boolean;
+  /** When set, the result screen calls this instead of offering to play again. */
+  onFinish?: (result: 'win' | 'loss' | 'draw') => void;
+  finishLabel?: string;
 }
 
 function shuffleCards(cards: CardData[]): CardData[] {
@@ -49,7 +61,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   activeDeckCards,
   activeDeckName,
   onDisconnectOrExit,
+  script,
+  foeDeck,
+  foeName,
+  locked,
+  onFinish,
+  finishLabel,
 }) => {
+  const maxRounds = script?.rounds ?? MAX_ROUNDS;
   const [playerLp, setPlayerLp] = useState(MAX_LP);
   const [aiLp, setAiLp] = useState(MAX_LP);
   const [round, setRound] = useState(1);
@@ -78,21 +97,29 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [floaters, setFloaters] = useState<
     Array<{ id: number; side: 'player' | 'ai'; value: number }>
   >([]);
+  const [lethalIdx, setLethalIdx] = useState(-1); // the step of this round that ends the match
+  const fx = useImpactFx();
+  const { playStep } = fx;
+  const settings = useSettings();
+  const reduced = useReducedMotion();
+  const slowmoOn = settings.slowmo && !reduced;
   const pendingRef = useRef<{ pLp: number; aLp: number; rnd: number } | null>(null);
   const floaterId = useRef(0);
-  const logRef = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
-  }, [history]);
 
   const startNewGame = useCallback(() => {
     const pDeck =
       activeDeckCards && activeDeckCards.length === 20
         ? shuffleCards(activeDeckCards)
         : buildStarterDeck();
-    setPlayerHand(pDeck.slice(0, HAND_SIZE));
-    setPlayerDeck(pDeck.slice(HAND_SIZE));
-    setAiDeck(buildStarterDeck());
+    if (script) {
+      setPlayerHand(script.hands[0]);
+      setPlayerDeck([]);
+      setAiDeck([]);
+    } else {
+      setPlayerHand(pDeck.slice(0, HAND_SIZE));
+      setPlayerDeck(pDeck.slice(HAND_SIZE));
+      setAiDeck(foeDeck ? shuffleCards(foeDeck) : buildStarterDeck());
+    }
     setPlayerBoard(EMPTY);
     setAiBoard(EMPTY);
     setPlayerLp(MAX_LP);
@@ -104,9 +131,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     setStepIdx(-1);
     setHistory([]);
     setFloaters([]);
+    setLethalIdx(-1);
     setSelectedHandIdx(null);
     setInspected(null);
-  }, [activeDeckCards]);
+  }, [activeDeckCards, script, foeDeck]);
 
   useEffect(() => {
     const t = setTimeout(startNewGame, 0);
@@ -132,6 +160,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const handleSlotClick = (slot: number) => {
     if (phase !== 'planning' || gameOver) return;
     const existing = playerBoard[slot];
+    if (existing) setInspected(existing);
     if (selectedHandIdx !== null) {
       placeCard(selectedHandIdx, slot);
     } else if (existing) {
@@ -164,10 +193,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (phase !== 'planning' || gameOver) return;
 
     const nextAi: Board = [null, null, null];
-    const slots = [0, 1, 2].sort(() => Math.random() - 0.5);
-    const aiCount = Math.min(3, aiDeck.length);
-    for (let i = 0; i < aiCount; i++) nextAi[slots[i]] = toBoardCard(aiDeck[i]);
-    setAiDeck(aiDeck.slice(aiCount));
+    if (script) {
+      // Scripted enemy: the same lanes every time.
+      const planned = script.foeBoards[round - 1] ?? [];
+      for (let i = 0; i < 3; i++) nextAi[i] = planned[i] ? toBoardCard(planned[i] as CardData) : null;
+    } else {
+      const slots = [0, 1, 2].sort(() => Math.random() - 0.5);
+      const aiCount = Math.min(3, aiDeck.length);
+      for (let i = 0; i < aiCount; i++) nextAi[slots[i]] = toBoardCard(aiDeck[i]);
+      setAiDeck(aiDeck.slice(aiCount));
+    }
 
     const result = resolveBattleRound(playerBoard, nextAi);
     pendingRef.current = {
@@ -178,6 +213,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
     setSelectedHandIdx(null);
     setAiBoard(nextAi);
+    setLethalIdx(lethalIndex(result.steps, playerLp, aiLp));
     setSteps(result.steps);
     setStepIdx(-1);
     setHistory([]);
@@ -202,11 +238,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (p.pLp <= 0 && p.aLp <= 0) setGameOver('DRAW! Both duelists hit 0 LP.');
     else if (p.aLp <= 0) setGameOver('VICTORY! You claimed the arena!');
     else if (p.pLp <= 0) setGameOver('DEFEAT! Your Life Points reached 0.');
-    else if (p.rnd >= MAX_ROUNDS) setGameOver(p.pLp >= p.aLp ? 'VICTORY ON LP!' : 'DEFEAT ON LP!');
+    else if (p.rnd >= maxRounds) setGameOver(p.pLp >= p.aLp ? 'VICTORY ON LP!' : 'DEFEAT ON LP!');
     if (p.pLp <= 0 && p.aLp <= 0) sfx('draw');
-    else if (p.aLp <= 0 || (p.pLp > 0 && p.rnd >= MAX_ROUNDS && p.pLp >= p.aLp)) sfx('win');
-    else if (p.pLp <= 0 || p.rnd >= MAX_ROUNDS) sfx('lose');
-  }, []);
+    else if (p.aLp <= 0 || (p.pLp > 0 && p.rnd >= maxRounds && p.pLp >= p.aLp)) sfx('win');
+    else if (p.pLp <= 0 || p.rnd >= maxRounds) sfx('lose');
+  }, [maxRounds]);
 
   // Timeline driver: reveal -> each step -> end
   useEffect(() => {
@@ -229,10 +265,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     const step = steps[stepIdx];
     const t0 = setTimeout(() => {
       // apply the snapshot + LP change of this step
-      if (step.playerLpDelta < 0) sfx('hurt');
-      else if (step.aiLpDelta < 0) sfx('hit');
-      else if (step.playerLpDelta > 0 || step.aiLpDelta > 0) sfx('heal');
-      else sfx('clash');
+      playStep(step, stepIdx === lethalIdx);
       setPlayerBoard(step.playerBoard);
       setAiBoard(step.aiBoard);
       if (step.playerLpDelta !== 0) {
@@ -245,12 +278,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       }
       setHistory((h) => [...h, `Lane ${step.col + 1}: ${step.text}`]);
     }, 450 * k);
-    const t1 = setTimeout(() => setStepIdx((i) => i + 1), 1900 * k);
+    // The final blow of the match is held longer, so it plays in slow motion.
+    const hold = stepIdx === lethalIdx && slowmoOn && !fast ? 3400 : 1900;
+    const t1 = setTimeout(() => setStepIdx((i) => i + 1), hold * k);
     return () => {
       clearTimeout(t0);
       clearTimeout(t1);
     };
-  }, [phase, stepIdx, steps, fast, finishRound]);
+  }, [phase, stepIdx, steps, fast, finishRound, lethalIdx, slowmoOn, playStep]);
 
   // Real LP values were already applied step by step; make sure we end on the exact numbers.
   const skip = () => {
@@ -268,9 +303,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   const nextRound = () => {
     if (phase !== 'done' || gameOver) return;
-    const need = HAND_SIZE - playerHand.length;
-    setPlayerHand([...playerHand, ...playerDeck.slice(0, need)]);
-    setPlayerDeck(playerDeck.slice(need));
+    if (script) {
+      setPlayerHand(script.hands[round] ?? []);
+    } else {
+      const need = HAND_SIZE - playerHand.length;
+      setPlayerHand([...playerHand, ...playerDeck.slice(0, need)]);
+      setPlayerDeck(playerDeck.slice(need));
+    }
     setPlayerBoard(EMPTY);
     setAiBoard(EMPTY);
     setSteps([]);
@@ -304,11 +343,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const shortWallet = walletAddress
     ? `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`
     : 'Guest';
-  const deckList = activeDeckCards && activeDeckCards.length === 20 ? activeDeckCards : CARDS_DATABASE;
+  const hasOwnDeck = Boolean(activeDeckCards && activeDeckCards.length === 20);
+  const deckList = hasOwnDeck && activeDeckCards ? activeDeckCards : CARDS_DATABASE;
+  // Without a saved 20-card deck the practice arena draws from every card in the game.
+  const deckLabel = hasOwnDeck ? (activeDeckName || 'Your deck') : 'All cards';
   const busy = phase === 'reveal' || phase === 'resolving';
   const placed = playerBoard.filter(Boolean).length;
 
-  let hint = 'Pick a card from your hand, then tap a lane. Double-tap a card to auto-place it.';
+  let hint = script?.tips[round - 1] ?? 'Pick a card from your hand, then tap a lane. Double-tap a card to auto-place it.';
   if (phase === 'reveal') hint = 'The opponent deploys their cards…';
   else if (phase === 'resolving') hint = lastText ?? 'Lanes resolve one by one, left to right.';
   else if (phase === 'done') hint = lastText ? `Round over. Last event: ${lastText}` : 'Round over.';
@@ -373,6 +415,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         : '';
     return (
       <div
+        data-lane={`${side === 'ai' ? 'foe' : 'me'}-${idx}`}
         onClick={interactive ? () => handleSlotClick(idx) : undefined}
         className={`relative rounded-2xl border-2 border-dashed flex items-center justify-center transition-colors duration-300
           ${
@@ -386,7 +429,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           ${interactive && card ? 'cursor-pointer' : ''}
         `}
         style={{
-          width: 'clamp(4.4rem, min(19vh, 27vw), 10.6rem)',
+          width: 'var(--lane-w)',
           aspectRatio: '10.6 / 14.2',
         }}
       >
@@ -398,6 +441,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               faceDown={side === 'ai' && phase === 'planning'}
               anim={animFor(side, card, idx)}
               onHover={(c) => c && setInspected(c)}
+              onClick={side === 'ai' ? () => setInspected(card) : undefined}
             />
           </div>
         ) : (
@@ -412,36 +456,28 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   };
 
   return (
-    <main className="h-dvh w-screen overflow-hidden bg-[#06070d] text-zinc-100 flex flex-col select-none relative">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/4 w-[32rem] h-[32rem] bg-violet-600/15 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 right-1/4 w-[32rem] h-[32rem] bg-emerald-500/10 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.5))]" />
-      </div>
-
-      {/* Top bar */}
-      <header className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 md:px-5 py-2.5 border-b border-white/10 bg-black/30 backdrop-blur-md">
-        <button
-          onClick={onDisconnectOrExit}
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Lobby</span>
-        </button>
-
-        <div className="order-last sm:order-none basis-full sm:basis-0 sm:flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 max-w-4xl mx-auto">
-          {renderLpBar("OPPONENT", aiLp, "ai")}
+    <ArenaShell
+      shakeEl={fx.shakeEl}
+      fxLayer={fx.layer}
+      slowmo={Boolean(currentStep) && stepIdx === lethalIdx && slowmoOn}
+      backLabel="Lobby"
+      onBack={onDisconnectOrExit}
+      lpBars={
+        <>
+          {renderLpBar((script?.foeName ?? foeName ?? "OPPONENT").toUpperCase(), aiLp, "ai")}
           <div className="text-center leading-tight">
             <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
             <div className="font-black text-lg text-amber-300">
               {round}
-              <span className="text-zinc-600 text-sm">/{MAX_ROUNDS}</span>
+              <span className="text-zinc-600 text-sm">/{maxRounds}</span>
             </div>
           </div>
           {renderLpBar(`YOU · ${shortWallet}`, playerLp, "player")}
-        </div>
-
-        <div className="flex items-center gap-2 ml-auto sm:ml-0">
+        </>
+      }
+      headerRight={
+        <>
+          {!script && (
           <button
             onClick={() => {
               setSelectedCatalogCard(deckList[0]);
@@ -450,8 +486,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold transition cursor-pointer"
           >
             <BookOpen className="w-4 h-4 text-violet-400" />
-            <span className="hidden md:inline">{activeDeckName || 'Starter Deck'}</span>
+            <span className="hidden md:inline">{deckLabel}</span>
           </button>
+          )}
+          {!script && !locked && (
           <button
             onClick={startNewGame}
             className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition cursor-pointer"
@@ -459,83 +497,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           >
             <RotateCcw className="w-4 h-4" />
           </button>
-        </div>
-      </header>
-
-      {/* Arena */}
-      <div className="relative z-10 flex-1 min-h-0 flex">
-        <section className="flex-1 min-w-0 flex flex-col items-center justify-evenly py-2">
-          <div className="grid grid-cols-3 gap-3 md:gap-6">
-            {[0, 1, 2].map((i) => (
-              <React.Fragment key={i}>{renderLane("ai", i)}</React.Fragment>
-            ))}
-          </div>
-
-          {/* Centre status strip */}
-          <div className="w-full max-w-3xl px-3 flex items-center gap-3">
-            <div className="flex-1 h-px bg-gradient-to-r from-transparent to-white/20" />
-            <div
-              key={`${phase}-${stepIdx}-${history.length}`}
-              className="banner-in flex items-center gap-2 bg-black/60 border border-white/10 rounded-full px-4 py-1.5 text-xs md:text-sm text-zinc-200 max-w-[80%]"
-            >
-              <Info className="w-4 h-4 text-amber-300 shrink-0" />
-              <span className="truncate">{hint}</span>
-            </div>
-            <div className="flex-1 h-px bg-gradient-to-l from-transparent to-white/20" />
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 md:gap-6">
-            {[0, 1, 2].map((i) => (
-              <React.Fragment key={i}>{renderLane("player", i)}</React.Fragment>
-            ))}
-          </div>
-        </section>
-
-        {/* Side panel: inspector + battle log */}
-        <aside className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col gap-3 p-3 border-l border-white/10 bg-black/25 backdrop-blur-md min-h-0">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 flex flex-col items-center gap-2">
-            {inspected ? (
-              <>
-                <Card card={inspected} size="md" />
-                <p className="text-xs text-zinc-300 leading-relaxed text-center">
-                  {inspected.effect.description}
-                </p>
-              </>
-            ) : (
-              <p className="text-xs text-zinc-500 py-8 text-center">
-                Hover over a card to read its effect.
-              </p>
-            )}
-          </div>
-          <div className="flex-1 min-h-0 rounded-2xl border border-white/10 bg-white/[0.03] p-3 flex flex-col">
-            <h3 className="text-[11px] font-bold tracking-widest text-zinc-400 mb-2">
-              ROUND LOG
-            </h3>
-            <ul ref={logRef} className="flex-1 overflow-y-auto space-y-1.5 text-xs text-zinc-300">
-              {history.length === 0 && <li className="text-zinc-600">Nothing yet.</li>}
-              {history.map((h, i) => (
-                <li key={i} className="banner-in border-l-2 border-amber-300/50 pl-2">
-                  {h}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-      </div>
-
-      {/* Hand + controls */}
-      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-md px-3 md:px-5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1.5 text-xs text-zinc-400 sm:w-24">
-          <Layers className="w-4 h-4" />
-          Deck {playerDeck.length}
-        </div>
-
-        <div className="order-first sm:order-none w-full sm:w-auto flex items-end justify-center gap-1.5 sm:gap-2 md:gap-3 sm:min-h-[5.9rem]">
+          )}
+        </>
+      }
+      foeLanes={[0, 1, 2].map((i) => (
+        <React.Fragment key={i}>{renderLane("ai", i)}</React.Fragment>
+      ))}
+      myLanes={[0, 1, 2].map((i) => (
+        <React.Fragment key={i}>{renderLane("player", i)}</React.Fragment>
+      ))}
+      banner={hint}
+      bannerKey={`${phase}-${stepIdx}-${history.length}`}
+      inspected={inspected}
+      history={history}
+      deckCount={playerDeck.length}
+      hand={
+        <>
           {playerHand.map((card, idx) => (
-            <div
-              key={`${card.id}-${idx}`}
-              onDoubleClick={() => phase === 'planning' && autoPlace(idx)}
-            >
+            <div key={`${card.id}-${idx}`} onDoubleClick={() => phase === 'planning' && autoPlace(idx)}>
               <Card
                 card={card}
                 size="hand"
@@ -549,55 +528,54 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           {playerHand.length === 0 && (
             <span className="text-xs text-zinc-500 pb-6">Hand empty. All cards are in play.</span>
           )}
-        </div>
-
-        <div className="flex items-center gap-2 w-auto sm:w-64 justify-end ml-auto">
-          {busy ? (
-            <>
-              <button
-                onClick={() => setFast((f) => !f)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                  fast
-                    ? 'bg-amber-300/20 border-amber-300/50 text-amber-200'
-                    : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'
-                }`}
-              >
-                {fast ? 'Fast' : 'Normal'}
-              </button>
-              <button
-                onClick={skip}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/15 transition cursor-pointer"
-              >
-                <FastForward className="w-4 h-4" />
-                Skip
-              </button>
-            </>
-          ) : phase === 'done' && !gameOver ? (
+        </>
+      }
+      actions={
+        busy ? (
+          <>
             <button
-              onClick={nextRound}
-              className="flex items-center gap-2 bg-gradient-to-r from-violet-400 to-fuchsia-400 hover:brightness-110 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer"
+              onClick={() => setFast((f) => !f)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                fast
+                  ? 'bg-amber-300/20 border-amber-300/50 text-amber-200'
+                  : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'
+              }`}
             >
-              Next round
+              {fast ? 'Fast' : 'Normal'}
             </button>
-          ) : (
             <button
-              onClick={handleBattle}
-              disabled={!!gameOver}
-              className="flex items-center gap-2 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:brightness-110 disabled:opacity-40 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+              onClick={skip}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/15 transition cursor-pointer"
             >
-              <Swords className="w-4 h-4" />
-              BATTLE{placed > 0 ? ` (${placed}/3)` : ''}
+              <FastForward className="w-4 h-4" />
+              Skip
             </button>
-          )}
-        </div>
-      </footer>
-
+          </>
+        ) : phase === 'done' && !gameOver ? (
+          <button
+            onClick={nextRound}
+            className="flex items-center gap-2 bg-gradient-to-r from-violet-400 to-fuchsia-400 hover:brightness-110 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer"
+          >
+            Next round
+          </button>
+        ) : (
+          <button
+            onClick={handleBattle}
+            disabled={!!gameOver}
+            className="flex items-center gap-2 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:brightness-110 disabled:opacity-40 text-zinc-950 font-black px-6 py-2.5 rounded-xl text-sm transition cursor-pointer shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+          >
+            <Swords className="w-4 h-4" />
+            BATTLE{placed > 0 ? ` (${placed}/3)` : ''}
+          </button>
+        )
+      }
+    >
       {showCatalog && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center z-50 p-4">
           <div className="bg-zinc-900 border border-white/15 rounded-3xl max-w-6xl w-full h-[86vh] flex flex-col p-6 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-white/10 shrink-0">
               <h2 className="text-xl font-black">
-                {activeDeckName || 'Starter Deck'} ({deckList.length} cards)
+                {deckLabel} ({deckList.length} cards)
               </h2>
               <button
                 onClick={() => setShowCatalog(false)}
@@ -647,21 +625,39 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               Final: You <span className="text-emerald-400 font-bold">{playerLp} LP</span> ·
               Opponent <span className="text-rose-400 font-bold">{aiLp} LP</span>
             </p>
-            <button
-              onClick={startNewGame}
-              className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
-            >
-              Play again
-            </button>
-            <button
-              onClick={onDisconnectOrExit}
-              className="w-full text-zinc-400 hover:text-white text-sm py-1 cursor-pointer"
-            >
-              Back to lobby
-            </button>
+            {onFinish && !script ? (
+              <button
+                onClick={() => onFinish(gameOver.startsWith('VICTORY') ? 'win' : gameOver.startsWith('DRAW') ? 'draw' : 'loss')}
+                className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
+              >
+                {finishLabel ?? 'Continue'}
+              </button>
+            ) : onFinish && script && gameOver.startsWith('VICTORY') ? (
+              <button
+                onClick={() => onFinish('win')}
+                className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
+              >
+                {finishLabel ?? 'Continue'}
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={startNewGame}
+                  className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
+                >
+                  {script ? 'Try again' : 'Play again'}
+                </button>
+                <button
+                  onClick={onDisconnectOrExit}
+                  className="w-full text-zinc-400 hover:text-white text-sm py-1 cursor-pointer"
+                >
+                  Back to lobby
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
-    </main>
+    </ArenaShell>
   );
 };

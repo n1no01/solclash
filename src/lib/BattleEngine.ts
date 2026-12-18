@@ -4,16 +4,16 @@ import { BoardCard, CardData, ElementType } from '@/types/game';
 export const ELEMENT_BONUS = 0.15;
 
 /**
- * Element advantage. Fire beats Wind, Wind beats Earth, Earth beats Water and Water beats Fire.
- * Light and Dark beat each other and are neutral against the other four.
+ * Element advantage: one closed circle, so every element beats exactly one and loses to exactly one.
+ * Fire > Wind > Light > Dark > Earth > Water > Fire.
  */
 export const ELEMENT_BEATS: Record<ElementType, ElementType> = {
   FIRE: 'WIND',
-  WIND: 'EARTH',
+  WIND: 'LIGHT',
+  LIGHT: 'DARK',
+  DARK: 'EARTH',
   EARTH: 'WATER',
   WATER: 'FIRE',
-  LIGHT: 'DARK',
-  DARK: 'LIGHT',
 };
 
 export const hasElementEdge = (attacker: ElementType, defender: ElementType) => ELEMENT_BEATS[attacker] === defender;
@@ -47,6 +47,8 @@ export interface BattleStep {
   aiBoard: (BoardCard | null)[];
   playerLpDelta: number; // LP change caused by THIS step
   aiLpDelta: number;
+  /** Who won the lane in a clash or strike. Used for hit effects. Missing for effects and ties. */
+  winner?: 'player' | 'ai';
 }
 
 export interface RoundResult {
@@ -75,7 +77,8 @@ export function resolveBattleRound(
     col: number,
     text: string,
     playerDelta: number,
-    aiDelta: number
+    aiDelta: number,
+    winner?: 'player' | 'ai'
   ) => {
     logs.push(text);
     steps.push({
@@ -86,6 +89,7 @@ export function resolveBattleRound(
       aiBoard: clone(aiBoard),
       playerLpDelta: playerDelta,
       aiLpDelta: aiDelta,
+      winner,
     });
   };
 
@@ -136,10 +140,10 @@ export function resolveBattleRound(
 
     if (pCard && !aiCard) {
       aiLpDelta -= pCard.currentAtk;
-      addStep('strike', col, `${pCard.name} strikes directly!`, 0, -pCard.currentAtk);
+      addStep('strike', col, `${pCard.name} strikes directly!`, 0, -pCard.currentAtk, 'player');
     } else if (!pCard && aiCard) {
       playerLpDelta -= aiCard.currentAtk;
-      addStep('strike', col, `Enemy ${aiCard.name} strikes directly!`, -aiCard.currentAtk, 0);
+      addStep('strike', col, `Enemy ${aiCard.name} strikes directly!`, -aiCard.currentAtk, 0, 'ai');
     } else if (pCard && aiCard) {
       const pAtk = clashAtk(pCard, aiCard);
       const aAtk = clashAtk(aiCard, pCard);
@@ -151,10 +155,10 @@ export function resolveBattleRound(
         const note = edgeNote(pCard, aiCard) + (back ? ` and takes ${back} reflected damage` : '');
         if (aiCard.hasShield) {
           aiCard.hasShield = false;
-          addStep('shield', col, `${pCard.name} breaks ${aiCard.name}'s Shield${note}`, -back, -dmg);
+          addStep('shield', col, `${pCard.name} breaks ${aiCard.name}'s Shield${note}`, -back, -dmg, 'player');
         } else {
           aiCard.isDestroyed = true;
-          addStep('clash', col, `${pCard.name} destroys ${aiCard.name}${note}`, -back, -dmg);
+          addStep('clash', col, `${pCard.name} destroys ${aiCard.name}${note}`, -back, -dmg, 'player');
         }
       } else if (aAtk > pAtk) {
         const dmg = aAtk - pAtk + pierceOf(aiCard);
@@ -164,10 +168,10 @@ export function resolveBattleRound(
         const note = edgeNote(aiCard, pCard) + (back ? ` and takes ${back} reflected damage` : '');
         if (pCard.hasShield) {
           pCard.hasShield = false;
-          addStep('shield', col, `${aiCard.name} breaks your Shield${note}`, -dmg, -back);
+          addStep('shield', col, `${aiCard.name} breaks your Shield${note}`, -dmg, -back, 'ai');
         } else {
           pCard.isDestroyed = true;
-          addStep('clash', col, `${aiCard.name} destroys your ${pCard.name}${note}`, -dmg, -back);
+          addStep('clash', col, `${aiCard.name} destroys your ${pCard.name}${note}`, -dmg, -back, 'ai');
         }
       } else {
         if (!pCard.hasShield) pCard.isDestroyed = true;

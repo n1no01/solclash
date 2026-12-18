@@ -7,6 +7,8 @@ import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import type { AppClient } from "@/providers/providers";
 import { BattleArena } from "@/components/BattleArena";
 import { PvpLobby } from "@/components/PvpLobby";
+import { GauntletScreen } from "@/components/GauntletScreen";
+import { GuestFlow } from "@/components/guest/GuestFlow";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
 import { DeckBuilderModal } from "@/components/DeckBuilderModal";
 import { BoosterPacksModal } from "@/components/BoosterPacksModal";
@@ -17,9 +19,11 @@ import { UsernameModal } from "@/components/UsernameModal";
 import { ReferralModal } from "@/components/ReferralModal";
 import { SocialLinks } from "@/components/SocialLinks";
 import { SoundToggle } from "@/components/SoundToggle";
+import { SettingsModal } from "@/components/SettingsModal";
 import { Hub } from "@/components/home/Hub";
 import { Landing } from "@/components/home/Landing";
 import { pickShowcase } from "@/components/home/CardFan";
+import { Settings } from "lucide-react";
 import { useAuth } from "@/lib/useAuth";
 import { useProfile } from "@/lib/useProfile";
 import { sfx } from "@/lib/sound";
@@ -43,9 +47,13 @@ export default function HomePage() {
   const { collection, decks, username } = profile;
 
   const [enteredArena, setEnteredArena] = useState(false);
+  // Guest mode: no wallet. It ends by itself when the player signs in.
+  const [guestPlay, setGuestPlay] = useState(false);
   const [enteredPvp, setEnteredPvp] = useState(false);
+  const [enteredGauntlet, setEnteredGauntlet] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [nameSkipped, setNameSkipped] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showDeckBuilder, setShowDeckBuilder] = useState(false);
@@ -141,6 +149,32 @@ export default function HomePage() {
     );
   }
 
+  if (enteredGauntlet && signedIn && walletAddress) {
+    return (
+      <GauntletScreen
+        walletAddress={walletAddress}
+        onChanged={() => void profile.refresh()}
+        onExit={() => {
+          setEnteredGauntlet(false);
+          void profile.refresh();
+        }}
+      />
+    );
+  }
+
+  if (guestPlay && !signedIn) {
+    return (
+      <GuestFlow
+        walletAddress={walletAddress}
+        signing={auth.signing}
+        signInReady={auth.checked}
+        signInError={auth.error}
+        onSignIn={() => void auth.signIn()}
+        onExit={() => setGuestPlay(false)}
+      />
+    );
+  }
+
   if (enteredArena) {
     return (
       <BattleArena
@@ -180,6 +214,13 @@ export default function HomePage() {
           <span data-nosound>
             <SoundToggle />
           </span>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
           <WalletConnectButton />
         </div>
       </nav>
@@ -197,6 +238,7 @@ export default function HomePage() {
             ownedCount={ownedCount}
             syncing={profile.loading}
             onRanked={() => setEnteredPvp(true)}
+            onGauntlet={() => setEnteredGauntlet(true)}
             onPractice={() => setEnteredArena(true)}
             onTutorial={() => setShowTutorial(true)}
             onEditName={() => setNameOpen(true)}
@@ -214,7 +256,7 @@ export default function HomePage() {
             signInReady={auth.checked}
             signInError={auth.error}
             challenge={challenge}
-            onPlayGuest={() => setEnteredArena(true)}
+            onPlayGuest={() => setGuestPlay(true)}
             onSignIn={() => void auth.signIn()}
             onTutorial={() => setShowTutorial(true)}
           />
@@ -272,6 +314,18 @@ export default function HomePage() {
       )}
 
       {showTutorial && <TutorialModal onClose={closeTutorial} />}
+
+      {settingsOpen && (
+        <SettingsModal
+          signedIn={signedIn}
+          username={username}
+          onClose={() => setSettingsOpen(false)}
+          onEditName={() => {
+            setSettingsOpen(false);
+            setNameOpen(true);
+          }}
+        />
+      )}
 
       {(nameOpen || askName) && (
         <UsernameModal

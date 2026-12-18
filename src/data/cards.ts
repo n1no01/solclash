@@ -1233,7 +1233,97 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'COMMON',
     image: '/cards/ember-smoke-chameleon.webp',
     effect: { type: 'SYNERGY', value: 250, description: 'Its smoldering hide flares beside kin: gains +250 ATK for each other FIRE card on your board.' }
-  }
+  },
+    {
+    id: 'c138',
+    name: 'Coil-Spring Iron Roo',
+    atk: 1600,
+    element: 'EARTH',
+    rarity: 'COMMON',
+    image: '/cards/coil-spring-iron-roo.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'Spring-loaded legs launch a rusty charge: +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c139',
+    name: 'Basalt Magma Rhino',
+    atk: 2050,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/basalt-magma-rhino.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Its molten horn splits the line: +400 bonus LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c140',
+    name: 'Methane Ice Swordfish',
+    atk: 1650,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/methane-ice-swordfish.webp',
+    effect: { type: 'PIERCE', value: 250, description: 'A frozen blade pierces the deep: +250 bonus LP damage on column victory.' }
+  },
+  {
+    id: 'c141',
+    name: 'Parchment Wax Bat',
+    atk: 1450,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/parchment-wax-bat.webp',
+    effect: { type: 'SILENCE', value: 0, description: 'Sealed wings muffle every spell: silences the opposing card in this column, so its effect does not fire this round.' }
+  },
+  {
+    id: 'c142',
+    name: 'Storm Cloud Manta',
+    atk: 2000,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/storm-cloud-manta.webp',
+    effect: { type: 'WEAKEN', value: 800, description: 'Lightning crackles through its body and drains the opposing card in this column, reducing its ATK by 800.' }
+  },
+  {
+    id: 'c143',
+    name: 'Fractured Marble Cobra',
+    atk: 1500,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/fractured-marble-cobra.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Cracked marble holds a green glow: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c144',
+    name: 'Golden Silica Wasp',
+    atk: 1500,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/golden-silica-wasp.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'A glass-bright sting saps the opposing card in this column, reducing its ATK by 600.' }
+  },
+  {
+    id: 'c145',
+    name: 'Liquid Gold Ink Octopus',
+    atk: 2450,
+    element: 'WATER',
+    rarity: 'LEGENDARY',
+    image: '/cards/liquid-gold-ink-octopus.webp',
+    effect: { type: 'DRAIN', value: 750, description: 'Golden ink seeps from every tentacle: drains 750 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c146',
+    name: 'Shadow Resin Bear',
+    atk: 2200,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/shadow-resin-bear.webp',
+    effect: { type: 'REFLECT', value: 500, description: 'Tar clings to every blow: if it loses its clash, the winning player takes 500 extra damage.' }
+  },
+  {
+    id: 'c147',
+    name: 'Black Smoke Panther',
+    atk: 1850,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/black-smoke-panther.webp',
+    effect: { type: 'PIERCE', value: 350, description: 'It strikes from the haze: +350 bonus LP damage when winning a column clash.' }
+  },
 ];
 
 /** A deck may contain at most this many copies of the same card. */

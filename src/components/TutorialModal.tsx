@@ -17,7 +17,7 @@ const SLIDES = [
   {
     icon: Swords,
     title: 'Element advantage',
-    text: 'In a clash, a card gets +15% ATK against the element it beats. Fire beats Wind, Wind beats Earth, Earth beats Water and Water beats Fire. Light and Dark beat each other. Direct strikes into an empty lane are not affected, and the lane text tells you when an edge decided the clash.',
+    text: 'In a clash, a card gets +15% ATK against the element it beats. Every element beats one and loses to one, in a circle: Fire beats Wind, Wind beats Light, Light beats Dark, Dark beats Earth, Earth beats Water and Water beats Fire. Direct strikes into an empty lane are not affected, and the lane text tells you when an edge decided the clash.',
   },
   {
     icon: Heart,

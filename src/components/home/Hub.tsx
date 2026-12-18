@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { BookOpen, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
+import { BookOpen, Flag, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { CardFan } from './CardFan';
 import { DailyQuests } from '@/components/DailyQuests';
 import { CARDS_DATABASE } from '@/data/cards';
@@ -20,6 +20,7 @@ interface HubProps {
   ownedCount: number;
   syncing: boolean;
   onRanked: () => void;
+  onGauntlet: () => void;
   onPractice: () => void;
   onTutorial: () => void;
   onEditName: () => void;
@@ -73,6 +74,13 @@ export function Hub(p: HubProps) {
           >
             <Trophy className="w-5 h-5" />
             Ranked PvP
+          </button>
+          <button
+            onClick={p.onGauntlet}
+            className="flex items-center gap-2 bg-fuchsia-400/10 hover:bg-fuchsia-400/20 border border-fuchsia-300/30 text-fuchsia-100 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          >
+            <Flag className="w-4 h-4" />
+            Gauntlet
           </button>
           <button
             onClick={p.onPractice}

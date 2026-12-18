@@ -62,7 +62,24 @@ export function useProfile(walletAddress: string | null, authed: boolean) {
       if (cancelled) return;
       setLoading(true);
       try {
-        const res = await fetch('/api/player', { cache: 'no-store' });
+        let res = await fetch('/api/player', { cache: 'no-store' });
+        // Someone who tried the game as a guest gets a welcome pack with their new account (once per wallet).
+        let guestDone = false;
+        try {
+          guestDone = localStorage.getItem('solclash_guest_done') === '1';
+        } catch {
+          /* ignore */
+        }
+        if (res.ok && guestDone) {
+          try {
+            const w = await fetch('/api/welcome', { method: 'POST' });
+            const wd = await w.json().catch(() => ({}));
+            if (w.ok && wd.granted) res = await fetch('/api/player', { cache: 'no-store' });
+            if (w.ok) localStorage.removeItem('solclash_guest_done');
+          } catch {
+            /* network error: the flag stays for the next visit */
+          }
+        }
         // A saved invite code is claimed once, right after the account exists.
         let ref: string | null = null;
         try {
