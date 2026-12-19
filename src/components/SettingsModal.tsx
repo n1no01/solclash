@@ -135,6 +135,18 @@ export function SettingsModal({ onClose, username, signedIn = false, onEditName 
           </div>
         </section>
 
+        <section className="mt-5" aria-label="Display">
+          <h3 className="text-xs font-bold text-zinc-400">Display</h3>
+          <div className="mt-1 divide-y divide-white/10">
+            <Switch
+              label="Arena backgrounds"
+              hint="A painted scene behind the battle. Turn it off for a plain dark arena and less data."
+              checked={settings.arenaBg}
+              onChange={(v) => updateSettings({ arenaBg: v })}
+            />
+          </div>
+        </section>
+
         <section className="mt-5" aria-label="Effects">
           <h3 className="text-xs font-bold text-zinc-400">Effects</h3>
           {reduced && (

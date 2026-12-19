@@ -11,12 +11,23 @@ export const SHARD_VALUE: Record<Rarity, number> = {
   LEGENDARY: 400,
 };
 
-/** Shards needed to craft one copy. null = cannot be crafted (for now). */
+/** Shards needed to craft one copy. null = cannot be crafted. */
 export const CRAFT_COST: Record<Rarity, number | null> = {
   COMMON: 40,
   RARE: 120,
   EPIC: 800,
-  LEGENDARY: null,
+  LEGENDARY: 4000,
+};
+
+/**
+ * Shards to turn a card you own into a foil card. It is a look only (a holographic finish), it changes no numbers,
+ * and it applies to every copy you own of that card. It is one time per card.
+ */
+export const FOIL_COST: Record<Rarity, number> = {
+  COMMON: 100,
+  RARE: 300,
+  EPIC: 1000,
+  LEGENDARY: 3000,
 };
 
 /** Ranked wins needed for one free pack. */

@@ -4,7 +4,7 @@ import { sql } from '@/lib/db';
 import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
-import { grantCardStatements, readEconomy } from '@/lib/collection';
+import { grantCardStatements, readCollection, readEconomy } from '@/lib/collection';
 
 interface ParsedTransferInstruction {
   program?: string;
@@ -129,9 +129,7 @@ export async function POST(req: NextRequest) {
       throw err;
     }
 
-    const collection = await sql`
-      SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
-    `;
+    const collection = await readCollection(wallet);
 
     const eco = await readEconomy(wallet);
     return NextResponse.json({

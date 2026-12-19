@@ -26,6 +26,7 @@ export function PvpLobby({
   shareHandle,
   challengeName,
   onExit,
+  foilIds,
 }: {
   walletAddress: string;
   /** Username (or wallet) used in the link people get when I challenge them. */
@@ -33,6 +34,8 @@ export function PvpLobby({
   /** Opened from a challenge link: the player who challenged me. */
   challengeName?: string | null;
   onExit: () => void;
+  /** Cards the player has made foil, shown with the holographic finish in the arena. */
+  foilIds?: ReadonlySet<string>;
 }) {
   const [challenged, setChallenged] = useState<PvpOpponent | null>(null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
@@ -137,6 +140,7 @@ export function PvpLobby({
       <PvpArena
         initial={playing}
         walletAddress={walletAddress}
+        foilIds={foilIds}
         onExit={() => {
           setPlaying(null);
           void load();

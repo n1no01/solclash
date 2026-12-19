@@ -9,8 +9,9 @@ import { useReducedMotion, useSettings } from '@/lib/settings';
 import { useImpactFx } from '@/components/arena/useImpactFx';
 import { Card } from '@/components/Card';
 import { ArenaShell } from '@/components/arena/ArenaShell';
+import { LpBar } from '@/components/arena/LpBar';
 import { PVP_MAX_ROUNDS, PVP_START_LP, type PvpClientState } from '@/types/pvp';
-import { FastForward, Heart, ShieldCheck, Swords } from 'lucide-react';
+import { FastForward, ShieldCheck, Swords } from 'lucide-react';
 
 type Phase = 'planning' | 'submitting' | 'reveal' | 'resolving' | 'done';
 type Board = (BoardCard | null)[];
@@ -32,6 +33,7 @@ export function PvpArena({
   matchUrl = '/api/pvp/match',
   lobbyLabel = 'PvP lobby',
   onFinal,
+  foilIds,
 }: {
   initial: PvpClientState;
   walletAddress: string;
@@ -42,6 +44,8 @@ export function PvpArena({
   lobbyLabel?: string;
   /** Called once when the match is over. */
   onFinal?: (final: PvpClientState) => void;
+  /** Ids of the cards the player has upgraded to foil (not used by the Gauntlet). */
+  foilIds?: ReadonlySet<string>;
 }) {
   const [round, setRound] = useState(initial.round);
   const [myLp, setMyLp] = useState(initial.attackerLp);
@@ -257,46 +261,26 @@ export function PvpArena({
     return null;
   };
 
-  let hint = 'Pick a card, then tap a lane. Double-tap a card to auto-place it.';
+  let hint = 'Tap a card, then tap a lane. Double-tap places it.';
   if (phase === 'submitting') hint = 'Sending your move…';
   else if (phase === 'reveal') hint = 'The defender deploys their cards…';
   else if (phase === 'resolving') hint = lastText ?? 'Lanes resolve one by one, left to right.';
   else if (phase === 'done') hint = lastText ? `Round over. Last event: ${lastText}` : 'Round over.';
-  else if (selected !== null) hint = 'Now tap a lane to place the card.';
+  else if (selected !== null) hint = 'Now tap a lane for the card.';
   else if (placed === 3) hint = 'All lanes filled. Hit BATTLE!';
 
-  const lpBar = (label: string, lp: number, side: 'me' | 'foe') => {
-    const pct = Math.max(0, (lp / PVP_START_LP) * 100);
-    const foe = side === 'foe';
-    return (
-      <div className="relative flex items-center gap-3 min-w-0">
-        <Heart className={`hidden sm:block w-5 h-5 shrink-0 ${foe ? 'text-rose-500 fill-rose-500' : 'text-emerald-400 fill-emerald-400'}`} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between text-[11px] font-bold tracking-wider text-zinc-400">
-            <span className="truncate">{label}</span>
-            <span className={`font-mono text-base font-black tabular-nums ${foe ? 'text-rose-300' : 'text-emerald-300'}`}>{lp}</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${foe ? 'bg-gradient-to-r from-rose-600 to-orange-400' : 'bg-gradient-to-r from-emerald-500 to-teal-300'}`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-        {floaters
-          .filter((f) => f.side === side)
-          .map((f) => (
-            <span
-              key={f.id}
-              className={`float-num absolute right-2 -top-1 font-black text-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] ${f.value < 0 ? 'text-red-400' : 'text-emerald-300'}`}
-            >
-              {f.value > 0 ? '+' : ''}
-              {f.value}
-            </span>
-          ))}
+  const foeLabel = `${initial.defender.name}${initial.defender.rating > 0 ? ` · ${initial.defender.rating}` : ''}`;
+  const myLabel = `YOU · ${initial.meName || short(walletAddress)}`;
+  const lpFloaters = (side: 'me' | 'foe') => floaters.filter((f) => f.side === side).map(({ id, value }) => ({ id, value }));
+  const roundText = (
+    <>
+      <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
+      <div className="font-black text-lg text-amber-300">
+        {round}
+        <span className="text-zinc-600 text-sm">/{PVP_MAX_ROUNDS}</span>
       </div>
-    );
-  };
+    </>
+  );
 
   const lane = (side: 'me' | 'foe', idx: number) => {
     const card = (side === 'me' ? myBoard : foeBoard)[idx];
@@ -323,6 +307,7 @@ export function PvpArena({
             <Card
               card={card}
               size="board"
+              foil={side === 'me' && Boolean(foilIds?.has(card.id))}
               faceDown={side === 'foe' && (phase === 'planning' || phase === 'submitting')}
               anim={animFor(side, card, idx)}
               onHover={(c) => c && setInspected(c)}
@@ -352,17 +337,14 @@ export function PvpArena({
       backTitle="Leave. The match stays open and you can resume it from the lobby."
       lpBars={
         <>
-          {lpBar(`${initial.defender.name}${initial.defender.rating > 0 ? ` · ${initial.defender.rating}` : ''}`, foeLp, 'foe')}
-          <div className="text-center leading-tight">
-            <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
-            <div className="font-black text-lg text-amber-300">
-              {round}
-              <span className="text-zinc-600 text-sm">/{PVP_MAX_ROUNDS}</span>
-            </div>
-          </div>
-          {lpBar(`YOU · ${initial.meName || short(walletAddress)}`, myLp, 'me')}
+          <LpBar label={foeLabel} lp={foeLp} max={PVP_START_LP} foe floaters={lpFloaters('foe')} />
+          <div className="text-center leading-tight">{roundText}</div>
+          <LpBar label={myLabel} lp={myLp} max={PVP_START_LP} foe={false} floaters={lpFloaters('me')} />
         </>
       }
+      roundPill={<div className="flex items-baseline gap-2 leading-none">{roundText}</div>}
+      foeBar={<LpBar compact label={foeLabel} lp={foeLp} max={PVP_START_LP} foe floaters={lpFloaters('foe')} />}
+      myBar={<LpBar compact label={myLabel} lp={myLp} max={PVP_START_LP} foe={false} floaters={lpFloaters('me')} />}
       headerRight={<div className="hidden md:block text-[11px] text-zinc-500 max-w-36 text-right truncate">{initial.defender.deckName}</div>}
       foeLanes={[0, 1, 2].map((i) => (
         <React.Fragment key={i}>{lane('foe', i)}</React.Fragment>
@@ -375,13 +357,20 @@ export function PvpArena({
       inspected={inspected}
       history={history}
       deckCount={deckCount}
+      handCount={hand.length}
       hand={
         <>
           {hand.map((card, idx) => (
-            <div key={`${card.id}-${idx}`} onDoubleClick={() => phase === 'planning' && autoPlace(idx)}>
+            <div
+              key={`${card.id}-${idx}`}
+              onDoubleClick={() => phase === 'planning' && autoPlace(idx)}
+              className="relative"
+              style={{ zIndex: selected === idx ? 50 : hand.length - idx }}
+            >
               <Card
                 card={card}
                 size="hand"
+                foil={Boolean(foilIds?.has(card.id))}
                 isSelected={selected === idx}
                 onHover={(c) => c && setInspected(c)}
                 onClick={() => onHand(idx)}

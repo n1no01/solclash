@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { BoardCard, CardData } from '@/types/game';
-import { Shield, Sparkles } from 'lucide-react';
+import { BellOff, Crosshair, Droplet, HeartPulse, Link2, Megaphone, Shield, Skull, Sparkles, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
 import { cardImageUrl } from '@/lib/cardImage';
 
 interface CardProps {
@@ -14,6 +14,8 @@ interface CardProps {
   /** Visual state used by the battle animation. */
   anim?: 'deploy' | 'active' | 'hit' | 'destroyed' | null;
   faceDown?: boolean;
+  /** A foil card gets a holographic finish. It changes nothing in the game. */
+  foil?: boolean;
   className?: string;
 }
 
@@ -67,6 +69,21 @@ export function effectTag(card: CardData | BoardCard): string {
   return hasNumber ? `${name} ${value}` : name;
 }
 
+/** Icons for the effect chip on small hand cards: easier to read at that size than text. */
+const EFFECT_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  BOOST_ALL: TrendingUp,
+  DESTROY_OPP: Skull,
+  PIERCE: Crosshair,
+  HEAL: HeartPulse,
+  DRAIN: Droplet,
+  SHIELD: Shield,
+  WEAKEN: TrendingDown,
+  SYNERGY: Link2,
+  REFLECT: Undo2,
+  RALLY: Megaphone,
+  SILENCE: BellOff,
+};
+
 const RARITY_BADGE: Record<string, string> = {
   COMMON: 'bg-zinc-800 text-zinc-300 border-zinc-600/50',
   RARE: 'bg-sky-500/15 text-sky-300 border-sky-400/40',
@@ -83,6 +100,7 @@ export const Card: React.FC<CardProps> = ({
   size = 'md',
   anim = null,
   faceDown = false,
+  foil = false,
   className = '',
 }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -132,7 +150,7 @@ export const Card: React.FC<CardProps> = ({
       title={card.name}
       onMouseEnter={() => onHover?.(card)}
       style={dynamicSize}
-      className={`${animClass} ${className} group relative bg-gradient-to-b ${style.bg} border ${style.border} ${style.glow}
+      className={`${animClass} ${className} ${foil ? 'card-foil' : ''} group relative bg-gradient-to-b ${style.bg} border ${style.border} ${style.glow}
         ${sizeClasses} flex flex-col justify-between select-none transition-all duration-200 backdrop-blur-md
         ${onClick ? 'cursor-pointer' : ''}
         ${
@@ -192,17 +210,28 @@ export const Card: React.FC<CardProps> = ({
           </span>
         )}
 
-        {/* Effect Tag */}
-        {card.effect.type !== 'NONE' && (
+        {/* Effect tag. Hand cards are small, so they show an icon and the number. */}
+        {card.effect.type !== 'NONE' && (size === 'hand' || size === 'board') && (() => {
+          const Icon = EFFECT_ICON[card.effect.type];
+          const hasNumber = card.effect.value > 0 && card.effect.type !== 'SHIELD';
+          return (
+            <span
+              title={effectTag(card)}
+              className={`${size === 'board' ? 'hidden phone:flex' : 'flex'} absolute bottom-0.5 right-0.5 items-center gap-0.5 rounded-md border font-black text-[10px] leading-none px-1 py-0.5 backdrop-blur-sm ${style.badge}`}
+            >
+              {Icon && <Icon className="w-3 h-3" />}
+              {hasNumber && card.effect.value}
+            </span>
+          );
+        })()}
+        {card.effect.type !== 'NONE' && size !== 'hand' && (
           <span
-            className={`absolute rounded-md border font-bold tracking-wide uppercase backdrop-blur-sm whitespace-nowrap ${
+            className={`${size === 'board' ? 'phone:hidden' : ''} absolute rounded-md border font-bold tracking-wide uppercase backdrop-blur-sm whitespace-nowrap ${
               style.badge
             } ${
               size === 'lg'
                 ? 'bottom-1.5 left-1.5 text-[11px] px-2 py-0.5'
-                : size === 'hand'
-                  ? 'bottom-0.5 left-0.5 right-0.5 text-center text-[7px] leading-tight px-0.5 py-px overflow-hidden'
-                  : 'bottom-1.5 left-1.5 text-[9px] px-1.5 py-0.5'
+                : 'bottom-1.5 left-1.5 text-[9px] px-1.5 py-0.5'
             }`}
           >
             {effectTag(card)}
@@ -224,7 +253,7 @@ export const Card: React.FC<CardProps> = ({
       {/* Bottom Stats Bar: Element + ATK */}
       <div className={`flex items-center justify-between gap-1 bg-black/65 border border-white/10 rounded-lg py-1 ${size === 'md' || size === 'lg' ? 'px-2.5 gap-2' : 'px-1.5'}`}>
         <span
-          className={`${size === 'hand' ? 'hidden' : ''} font-semibold tracking-wider uppercase text-zinc-400 ${
+          className={`${size === 'hand' ? 'hidden' : size === 'board' ? 'phone:hidden' : ''} font-semibold tracking-wider uppercase text-zinc-400 ${
             size === 'lg' ? 'text-[11px]' : 'text-[9px]'
           }`}
         >
@@ -241,6 +270,7 @@ export const Card: React.FC<CardProps> = ({
           </span>
         </div>
       </div>
+      {foil && <span aria-hidden="true" className="card-foil-layer" />}
     </div>
   );
 };

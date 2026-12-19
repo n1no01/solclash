@@ -3,7 +3,7 @@ import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { rollFreePack } from '@/data/freePack';
 import { rollBoosterPack } from '@/data/packs';
-import { grantCardStatements, readEconomy } from '@/lib/collection';
+import { grantCardStatements, readCollection, readEconomy } from '@/lib/collection';
 
 /**
  * Opens one earned pack. Default: the free reward pack (ranked wins or invites, Common and Rare only).
@@ -36,18 +36,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const giveBack = async () => {
+    if (overlord) await sql`UPDATE players SET overlord_packs = overlord_packs + 1 WHERE wallet_address = ${wallet}`;
+    else await sql`UPDATE players SET free_packs = free_packs + 1 WHERE wallet_address = ${wallet}`;
+  };
+
   const pulledCards = overlord ? rollBoosterPack('elite') : rollFreePack();
   try {
     await sql.transaction(grantCardStatements(wallet, pulledCards.map((c) => c.id)));
   } catch (err) {
     // Give the pack back if the cards could not be granted.
-    if (overlord) await sql`UPDATE players SET overlord_packs = overlord_packs + 1 WHERE wallet_address = ${wallet}`;
-    else await sql`UPDATE players SET free_packs = free_packs + 1 WHERE wallet_address = ${wallet}`;
+    await giveBack();
     console.error('packs/free failed', col, err);
     return NextResponse.json({ error: 'Could not open the pack. Try again.' }, { status: 502 });
   }
 
-  const collection = await sql`SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}`;
+  const collection = await readCollection(wallet);
   const eco = await readEconomy(wallet);
   return NextResponse.json({
     pulledCards,

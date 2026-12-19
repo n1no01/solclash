@@ -1324,6 +1324,114 @@ export const CARDS_DATABASE: CardData[] = [
     image: '/cards/black-smoke-panther.webp',
     effect: { type: 'PIERCE', value: 350, description: 'It strikes from the haze: +350 bonus LP damage when winning a column clash.' }
   },
+  {
+    id: 'c148',
+    name: 'Cinder Tyrant',
+    atk: 2600,
+    element: 'FIRE',
+    rarity: 'LEGENDARY',
+    image: '/cards/cinder-tyrant.webp',
+    effect: { type: 'PIERCE', value: 700, description: 'Deals +700 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c149',
+    name: 'Dawnbreak Valkyrie',
+    atk: 2400,
+    element: 'LIGHT',
+    rarity: 'LEGENDARY',
+    image: '/cards/dawnbreak-valkyrie.webp',
+    effect: { type: 'BOOST_ALL', value: 400, description: 'Increases ATK of all your active cards on the board by +400.' }
+  },
+  {
+    id: 'c150',
+    name: 'Tempest Archon',
+    atk: 2200,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/tempest-archon.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'Gains +400 ATK for each other WIND card on your board.' }
+  },
+  {
+    id: 'c151',
+    name: 'Cyclone Weaver',
+    atk: 1900,
+    element: 'WIND',
+    rarity: 'EPIC',
+    image: '/cards/cyclone-weaver.webp',
+    effect: { type: 'RALLY', value: 300, description: 'The cards in the lanes right next to this one gain +300 ATK.' }
+  },
+  {
+    id: 'c152',
+    name: 'Solar Arbiter',
+    atk: 2000,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/solar-arbiter.webp',
+    effect: { type: 'SILENCE', value: 0, description: 'Silences the opposing card in this column. Its effect does nothing.' }
+  },
+  {
+    id: 'c153',
+    name: 'Gilded Monolith',
+    atk: 1800,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/gilded-monolith.webp',
+    effect: { type: 'RALLY', value: 400, description: 'The cards in the lanes right next to this one gain +400 ATK.' }
+  },
+  {
+    id: 'c154',
+    name: 'Riptide Siren',
+    atk: 1800,
+    element: 'WATER',
+    rarity: 'EPIC',
+    image: '/cards/riptide-siren.webp',
+    effect: { type: 'DRAIN', value: 600, description: 'Drains 600 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c155',
+    name: 'Hollow Wraith',
+    atk: 1900,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/hollow-wraith.webp',
+    effect: { type: 'REFLECT', value: 600, description: 'If the opponent wins this column, they take 600 reflected damage.' }
+  },
+  {
+    id: 'c156',
+    name: 'Gale Phantom',
+    atk: 1700,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/gale-phantom.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c157',
+    name: 'Magma Crusher',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/magma-crusher.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Deals +400 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c158',
+    name: 'Radiant Prism',
+    atk: 1800,
+    element: 'LIGHT',
+    rarity: 'RARE',
+    image: '/cards/radiant-prism.webp',
+    effect: { type: 'REFLECT', value: 500, description: 'If the opponent wins this column, they take 500 reflected damage.' }
+  },
+  {
+    id: 'c159',
+    name: 'Blight Reaver',
+    atk: 1800,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/blight-reaver.webp',
+    effect: { type: 'DRAIN', value: 400, description: 'Drains 400 LP from your opponent and adds it to yours.' }
+  },
 ];
 
 /** A deck may contain at most this many copies of the same card. */

@@ -28,6 +28,8 @@ body {
 /* ---------- Arena sizing ---------- */
 /* Phones held sideways: short and wide. The arena then switches to a three column layout. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+/* Phones held upright. */
+@custom-variant phone (@media (max-width: 639px) and (orientation: portrait));
 
 :root {
   --lane-w: clamp(4.4rem, min(19vh, 27vw), 10.6rem);
@@ -35,12 +37,20 @@ body {
   --hand-w: clamp(3rem, min(11.5vh, 16.5vw), 6.8rem);
   --panel-w: 14rem;
 }
-/* Phone, portrait: use the full width for the lanes and overlap the hand. */
+/* Phone, portrait. Every fixed part of the screen has a known height, so the lanes get exactly what is left
+   and nothing can overlap: header 3rem, two life bars and the banner 1.9rem each, the details strip 4.8rem,
+   the buttons 3.3rem, and the hand. The hand cards overlap a little only when five of them do not fit. */
 @media (max-width: 639px) and (orientation: portrait) {
   :root {
-    --lane-w: clamp(4.4rem, min(30vw, (100dvh - 22rem) / 2.7), 10.6rem);
+    --hand-w: clamp(3.6rem, min((100vw - 1rem) / 4.3, 10.7dvh), 5.6rem);
+    --hand-h: calc(var(--hand-w) * 1.397);
+    --chrome: calc(3rem + 2 * 1.9rem + var(--banner-h, 1.9rem) + 4.8rem + 3.3rem + 1.9rem + var(--hand-h));
+    --lane-w: clamp(4.2rem, min((100vw - 2rem) / 3, (100dvh - var(--chrome)) / 2.7), 10.6rem);
     --board-w: calc(var(--lane-w) * 0.9);
-    --hand-w: clamp(3.4rem, min(20.5vw, 11.5vh), 6.8rem);
+  }
+  /* The gap between hand cards: a little air, or a small overlap when the cards in hand do not fit side by side. */
+  .hand-row {
+    --hand-gap: min(0.3rem, calc((100vw - 1rem - var(--hand-n, 5) * var(--hand-w)) / max(1, calc(var(--hand-n, 5) - 1))));
   }
 }
 /* Phone, landscape: the lanes take the height, the info panel and the hand sit on the sides. */
@@ -49,7 +59,7 @@ body {
     --panel-w: clamp(10rem, 24vw, 14rem);
     --lane-w: min((100dvh - 7rem) / 2.7, (100vw - 2 * var(--panel-w) - 2.5rem) / 3);
     --board-w: calc(var(--lane-w) * 0.9);
-    --hand-w: 3.4rem;
+    --hand-w: max(3.4rem, calc((var(--panel-w) - 1.5rem) / 3));
   }
 }
 
@@ -259,3 +269,20 @@ html { color-scheme: dark; }
 .ew-flow { stroke-dasharray: 5 15; animation: ew-flow 1.8s linear infinite; }
 @keyframes ew-flow { to { stroke-dashoffset: -20; } }
 @media (prefers-reduced-motion: reduce) { .ew-flow { animation: none; } }
+
+/* ---------- Foil cards ---------- */
+/* Foil: a calm metallic finish. Gold edge, a soft fixed gloss and one slow light sweep. No rainbow, no sparkles. */
+.card-foil { box-shadow: 0 0 0 1px rgba(250, 215, 130, 0.75), 0 0 10px rgba(250, 200, 90, 0.28); }
+.card-foil-layer {
+  position: absolute; inset: 0; z-index: 15; border-radius: inherit; pointer-events: none; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, 0.45), inset 0 0 14px rgba(255, 215, 120, 0.18);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 70%, rgba(255, 225, 150, 0.10) 100%);
+}
+.card-foil-layer::after {
+  content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: foil-sweep 5.5s ease-in-out infinite;
+}
+@keyframes foil-sweep { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .card-foil-layer::after { animation: none; opacity: 0; } }

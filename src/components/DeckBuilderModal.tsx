@@ -16,7 +16,7 @@ export interface SavedDeck {
 interface DeckBuilderModalProps {
   wallet: string;
   decks: SavedDeck[];
-  collection: Array<{ card_id: string; quantity: number }>;
+  collection: Array<{ card_id: string; quantity: number; foil?: boolean }>;
   onClose: () => void;
   onDecksUpdated: (updated: SavedDeck[]) => void;
 }
@@ -46,6 +46,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   for (const item of collection) {
     ownedMap.set(item.card_id, item.quantity);
   }
+
+  const foilIds = new Set(collection.filter((c) => c.foil).map((c) => c.card_id));
 
   const usedCountMap = new Map<string, number>();
   for (const id of selectedIds) {
@@ -250,7 +252,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       : 'bg-black/20 border-white/5 opacity-40 cursor-not-allowed'
                   }`}
                 >
-                  <Card card={card} size="sm" />
+                  <Card card={card} size="sm" foil={foilIds.has(card.id)} />
                   <span className="text-[11px] font-bold text-zinc-200 mt-1.5 leading-tight break-words w-full text-center">
                     {card.name}
                   </span>
@@ -336,7 +338,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             top: Math.max(8, Math.min(hover.y - 180, (typeof window !== 'undefined' ? window.innerHeight : 800) - 470)),
           }}
         >
-          <Card card={hover.card} size="lg" />
+          <Card card={hover.card} size="lg" foil={foilIds.has(hover.card.id)} />
           <p className="w-64 text-xs text-zinc-300 text-center leading-relaxed">
             {hover.card.effect.description}
           </p>

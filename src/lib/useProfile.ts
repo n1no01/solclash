@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SavedDeck } from '@/components/DeckBuilderModal';
 
-export type Collection = Array<{ card_id: string; quantity: number }>;
+export type Collection = Array<{ card_id: string; quantity: number; foil?: boolean }>;
 
 interface Economy {
   wallet: string;

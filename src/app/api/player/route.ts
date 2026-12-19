@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { STARTER_COLLECTION, starterDeckIds } from '@/data/cards';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
-import { readEconomy } from '@/lib/collection';
+import { readCollection, readEconomy } from '@/lib/collection';
 import { FREE_PACK_WINS, FREE_PACKS_PER_WEEK } from '@/data/economy';
 
 export async function GET(req: NextRequest) {
@@ -52,9 +52,7 @@ export async function GET(req: NextRequest) {
     `;
   }
 
-  const collection = await sql`
-    SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}
-  `;
+  const collection = await readCollection(wallet);
 
   const eco = await readEconomy(wallet);
   const prof = await sql`SELECT username, username_changed_at FROM players WHERE wallet_address = ${wallet}`;

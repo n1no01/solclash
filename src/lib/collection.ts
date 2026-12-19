@@ -39,3 +39,9 @@ export async function readEconomy(wallet: string) {
     weekCount: Number(r?.week_count ?? 0),
   };
 }
+
+/** The player's cards with the number of copies and whether the card is foil. */
+export async function readCollection(wallet: string) {
+  const rows = await sql`SELECT card_id, quantity, foil FROM player_cards WHERE wallet_address = ${wallet}`;
+  return rows.map((r) => ({ card_id: String(r.card_id), quantity: Number(r.quantity), foil: Boolean(r.foil) }));
+}

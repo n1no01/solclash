@@ -12,9 +12,11 @@ export interface Settings {
   impact: boolean;
   /** Slow motion on the hit that ends the match. */
   slowmo: boolean;
+  /** Painted background behind the arena. */
+  arenaBg: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { summon: true, shake: true, impact: true, slowmo: true };
+export const DEFAULT_SETTINGS: Settings = { summon: true, shake: true, impact: true, slowmo: true, arenaBg: true };
 
 const KEY = 'solclash_settings';
 const listeners = new Set<() => void>();

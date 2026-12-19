@@ -3,12 +3,12 @@
 import { sfx } from '@/lib/sound';
 import React, { useMemo, useState } from 'react';
 import { CARDS_DATABASE } from '@/data/cards';
-import { CRAFT_COST, MAX_COPIES_OWNED, SHARD_VALUE } from '@/data/economy';
+import { CRAFT_COST, FOIL_COST, MAX_COPIES_OWNED, SHARD_VALUE } from '@/data/economy';
 import type { CardData, ElementType, Rarity } from '@/types/game';
 import { Card } from './Card';
-import { Gem, Loader2, Search, X } from 'lucide-react';
+import { Gem, Loader2, Search, Sparkles, X } from 'lucide-react';
 
-type Status = 'ALL' | 'OWNED' | 'MISSING';
+type Status = 'ALL' | 'OWNED' | 'MISSING' | 'FOIL';
 type Sort = 'RARITY' | 'ATK' | 'NAME' | 'ELEMENT';
 
 const RARITIES: Rarity[] = ['LEGENDARY', 'EPIC', 'RARE', 'COMMON'];
@@ -52,11 +52,12 @@ const EFFECT_LABEL: Record<string, string> = {
 };
 
 type Owned = Record<string, number>;
-const toOwned = (rows: Array<{ card_id: string; quantity: number }>): Owned =>
-  Object.fromEntries(rows.map((c) => [c.card_id, Number(c.quantity)]));
+type Rows = Array<{ card_id: string; quantity: number; foil?: boolean }>;
+const toOwned = (rows: Rows): Owned => Object.fromEntries(rows.map((c) => [c.card_id, Number(c.quantity)]));
+const toFoil = (rows: Rows): Set<string> => new Set(rows.filter((c) => c.foil).map((c) => c.card_id));
 
 interface CollectionModalProps {
-  collection: Array<{ card_id: string; quantity: number }>;
+  collection: Rows;
   shards: number;
   onClose: () => void;
   /** Called after a card is crafted so the page can refresh the collection and balances. */
@@ -65,6 +66,7 @@ interface CollectionModalProps {
 
 export function CollectionModal({ collection, shards, onClose, onChanged }: CollectionModalProps) {
   const [owned, setOwned] = useState<Owned>(() => toOwned(collection));
+  const [foilSet, setFoilSet] = useState<Set<string>>(() => toFoil(collection));
   const [balance, setBalance] = useState(shards);
   const [status, setStatus] = useState<Status>('ALL');
   const [rarity, setRarity] = useState<Rarity | 'ALL'>('ALL');
@@ -99,6 +101,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
       const n = owned[c.id] ?? 0;
       if (status === 'OWNED' && n === 0) return false;
       if (status === 'MISSING' && n > 0) return false;
+      if (status === 'FOIL' && !foilSet.has(c.id)) return false;
       if (rarity !== 'ALL' && c.rarity !== rarity) return false;
       if (element !== 'ALL' && c.element !== element) return false;
       if (q && !c.name.toLowerCase().includes(q)) return false;
@@ -110,7 +113,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
       if (sort === 'ELEMENT') return a.element.localeCompare(b.element) || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity];
       return RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || b.atk - a.atk;
     });
-  }, [owned, status, rarity, element, sort, query]);
+  }, [owned, foilSet, status, rarity, element, sort, query]);
 
   const selected: CardData | undefined = selectedId ? CARDS_DATABASE.find((c) => c.id === selectedId) : undefined;
 
@@ -127,11 +130,36 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
       if (!res.ok) throw new Error(data.error ?? 'Could not craft the card.');
       setBalance(data.economy.shards);
       setOwned(toOwned(data.collection));
+      setFoilSet(toFoil(data.collection));
       sfx('craft');
       setMessage({ ok: true, text: `Crafted ${card.name}.` });
       onChanged();
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : 'Could not craft the card.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeFoil = async (card: CardData) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/foil', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId: card.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'Could not upgrade the card.');
+      setBalance(data.economy.shards);
+      setOwned(toOwned(data.collection));
+      setFoilSet(toFoil(data.collection));
+      sfx('craft');
+      setMessage({ ok: true, text: `${card.name} is now foil.` });
+      onChanged();
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Could not upgrade the card.' });
     } finally {
       setBusy(false);
     }
@@ -219,6 +247,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
                 ['ALL', 'All'],
                 ['OWNED', 'Owned'],
                 ['MISSING', 'Missing'],
+                ['FOIL', 'Foil'],
               ] as Array<[Status, string]>
             ).map(([k, l]) => (
               <button key={k} onClick={() => setStatus(k)} className={chip(status === k)}>
@@ -292,6 +321,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
                         card={c}
                         size="sm"
                         isSelected={isSel}
+                        foil={foilSet.has(c.id)}
                         className={n === 0 ? 'grayscale opacity-40' : ''}
                       />
                       <span
@@ -318,7 +348,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
               aria-label={`${selected.name} details`}
             >
               <div className="flex lg:flex-col items-start lg:items-center gap-4">
-                <Card card={selected} size="lg" className={`shrink-0 !w-36 !h-52 lg:!w-64 lg:!h-88 ${have(selected.id) === 0 ? 'grayscale opacity-60' : ''}`} />
+                <Card card={selected} size="lg" foil={foilSet.has(selected.id)} className={`shrink-0 !w-36 !h-52 lg:!w-64 lg:!h-88 ${have(selected.id) === 0 ? 'grayscale opacity-60' : ''}`} />
                 <div className="min-w-0 flex-1 w-full space-y-3 text-sm">
                   <div>
                     <h3 className="text-lg font-black leading-tight">{selected.name}</h3>
@@ -364,6 +394,41 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
                           </>
                         )}
                       </button>
+                    );
+                  })()}
+                  {(() => {
+                    const foilCost = FOIL_COST[selected.rarity];
+                    const isFoil = foilSet.has(selected.id);
+                    const ownedAny = have(selected.id) > 0;
+                    const short = balance < foilCost;
+                    return (
+                      <div className="rounded-xl bg-white/5 border border-white/10 p-3 space-y-2">
+                        <p className="text-xs font-bold text-fuchsia-200 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Foil finish
+                        </p>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                          A holographic look for every copy you own. It changes nothing in the game.
+                        </p>
+                        <button
+                          onClick={() => void makeFoil(selected)}
+                          disabled={busy || isFoil || !ownedAny || short}
+                          className="w-full flex items-center justify-center gap-1.5 font-bold py-2.5 rounded-xl text-sm bg-fuchsia-400/15 hover:bg-fuchsia-400/25 border border-fuchsia-300/35 text-fuchsia-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          {isFoil ? (
+                            'Already foil'
+                          ) : !ownedAny ? (
+                            'Own this card first'
+                          ) : short ? (
+                            `Need ${foilCost - balance} more shards`
+                          ) : (
+                            <>
+                              <Sparkles className="w-4 h-4" />
+                              Make foil for {foilCost} shards
+                            </>
+                          )}
+                        </button>
+                      </div>
                     );
                   })()}
                   {message && (

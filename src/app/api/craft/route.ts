@@ -3,9 +3,9 @@ import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { CRAFT_COST, MAX_COPIES_OWNED } from '@/data/economy';
 import { cardById } from '@/lib/pvp';
-import { readEconomy } from '@/lib/collection';
+import { readCollection, readEconomy } from '@/lib/collection';
 
-/** Spend shards to craft one copy of a card you are missing. Legendary cards cannot be crafted. */
+/** Spend shards to craft one copy of a card you are missing (Legendary cards cost the most). */
 export async function POST(req: NextRequest) {
   const wallet = getSessionWallet(req);
   if (!wallet) return unauthorized();
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   const cost = CRAFT_COST[card.rarity];
   if (cost === null) {
-    return NextResponse.json({ error: 'Legendary cards cannot be crafted. Find them in packs.' }, { status: 400 });
+    return NextResponse.json({ error: 'This card cannot be crafted. Find it in packs.' }, { status: 400 });
   }
 
   // Pay and add the copy in one statement: it succeeds only if there are enough shards
@@ -52,6 +52,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  const collection = await sql`SELECT card_id, quantity FROM player_cards WHERE wallet_address = ${wallet}`;
+  const collection = await readCollection(wallet);
   return NextResponse.json({ crafted: card, collection, economy: await readEconomy(wallet) });
 }

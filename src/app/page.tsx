@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
@@ -45,6 +45,9 @@ export default function HomePage() {
   const signedIn = Boolean(walletAddress) && auth.authed;
   const profile = useProfile(walletAddress, auth.authed);
   const { collection, decks, username } = profile;
+
+  // Cards the player has made foil (a look only).
+  const foilIds = useMemo(() => new Set(collection.filter((c) => c.foil).map((c) => c.card_id)), [collection]);
 
   const [enteredArena, setEnteredArena] = useState(false);
   // Guest mode: no wallet. It ends by itself when the player signs in.
@@ -135,6 +138,7 @@ export default function HomePage() {
     return (
       <PvpLobby
         walletAddress={walletAddress}
+        foilIds={foilIds}
         shareHandle={username ?? walletAddress}
         challengeName={challenge}
         onExit={() => {
@@ -179,6 +183,7 @@ export default function HomePage() {
     return (
       <BattleArena
         walletAddress={walletAddress}
+        foilIds={foilIds}
         activeDeckCards={activeDeckCards}
         activeDeckName={activeDeck?.name}
         onDisconnectOrExit={() => setEnteredArena(false)}

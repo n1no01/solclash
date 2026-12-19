@@ -10,13 +10,13 @@ import { useReducedMotion, useSettings } from '@/lib/settings';
 import { useImpactFx } from '@/components/arena/useImpactFx';
 import { Card } from '@/components/Card';
 import { ArenaShell } from '@/components/arena/ArenaShell';
+import { LpBar } from '@/components/arena/LpBar';
 import type { GuidedScript } from '@/data/guided';
 import {
   Swords,
   RotateCcw,
   BookOpen,
   X,
-  Heart,
   ShieldCheck,
   FastForward,
 } from 'lucide-react';
@@ -43,6 +43,8 @@ interface BattleArenaProps {
   /** When set, the result screen calls this instead of offering to play again. */
   onFinish?: (result: 'win' | 'loss' | 'draw') => void;
   finishLabel?: string;
+  /** Ids of the cards the player has upgraded to foil. They get the holographic finish on the player's side. */
+  foilIds?: ReadonlySet<string>;
 }
 
 function shuffleCards(cards: CardData[]): CardData[] {
@@ -67,6 +69,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   locked,
   onFinish,
   finishLabel,
+  foilIds,
 }) => {
   const maxRounds = script?.rounds ?? MAX_ROUNDS;
   const [playerLp, setPlayerLp] = useState(MAX_LP);
@@ -350,57 +353,25 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const busy = phase === 'reveal' || phase === 'resolving';
   const placed = playerBoard.filter(Boolean).length;
 
-  let hint = script?.tips[round - 1] ?? 'Pick a card from your hand, then tap a lane. Double-tap a card to auto-place it.';
+  let hint = script?.tips[round - 1] ?? 'Tap a card, then tap a lane. Double-tap places it.';
   if (phase === 'reveal') hint = 'The opponent deploys their cards…';
   else if (phase === 'resolving') hint = lastText ?? 'Lanes resolve one by one, left to right.';
   else if (phase === 'done') hint = lastText ? `Round over. Last event: ${lastText}` : 'Round over.';
-  else if (selectedHandIdx !== null) hint = 'Now tap a lane to place the card.';
+  else if (selectedHandIdx !== null) hint = 'Now tap a lane for the card.';
   else if (placed === 3) hint = 'All lanes filled. Hit BATTLE!';
 
-  const renderLpBar = (label: string, lp: number, side: 'player' | 'ai') => {
-    const pct = Math.max(0, (lp / MAX_LP) * 100);
-    const isAi = side === 'ai';
-    return (
-      <div className="relative flex items-center gap-3 min-w-0">
-        <Heart
-          className={`w-5 h-5 shrink-0 ${isAi ? 'text-rose-500 fill-rose-500' : 'text-emerald-400 fill-emerald-400'}`}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between text-[11px] font-bold tracking-wider text-zinc-400">
-            <span>{label}</span>
-            <span
-              className={`font-mono text-base font-black tabular-nums ${isAi ? 'text-rose-300' : 'text-emerald-300'}`}
-            >
-              {lp}
-            </span>
-          </div>
-          <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                isAi
-                  ? 'bg-gradient-to-r from-rose-600 to-orange-400'
-                  : 'bg-gradient-to-r from-emerald-500 to-teal-300'
-              }`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-        {floaters
-          .filter((f) => f.side === side)
-          .map((f) => (
-            <span
-              key={f.id}
-              className={`float-num absolute right-2 -top-1 font-black text-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] ${
-                f.value < 0 ? 'text-red-400' : 'text-emerald-300'
-              }`}
-            >
-              {f.value > 0 ? '+' : ''}
-              {f.value}
-            </span>
-          ))}
+  const foeLabel = (script?.foeName ?? foeName ?? 'OPPONENT').toUpperCase();
+  const myLabel = `YOU · ${shortWallet}`;
+  const lpFloaters = (side: 'player' | 'ai') => floaters.filter((f) => f.side === side).map(({ id, value }) => ({ id, value }));
+  const roundText = (
+    <>
+      <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
+      <div className="font-black text-lg text-amber-300">
+        {round}
+        <span className="text-zinc-600 text-sm">/{maxRounds}</span>
       </div>
-    );
-  };
+    </>
+  );
 
   const renderLane = (side: 'player' | 'ai', idx: number) => {
     const board = side === 'player' ? playerBoard : aiBoard;
@@ -438,6 +409,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <Card
               card={card}
               size="board"
+              foil={side === 'player' && Boolean(foilIds?.has(card.id))}
               faceDown={side === 'ai' && phase === 'planning'}
               anim={animFor(side, card, idx)}
               onHover={(c) => c && setInspected(c)}
@@ -464,17 +436,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       onBack={onDisconnectOrExit}
       lpBars={
         <>
-          {renderLpBar((script?.foeName ?? foeName ?? "OPPONENT").toUpperCase(), aiLp, "ai")}
-          <div className="text-center leading-tight">
-            <div className="text-[10px] font-bold tracking-[0.25em] text-zinc-500">ROUND</div>
-            <div className="font-black text-lg text-amber-300">
-              {round}
-              <span className="text-zinc-600 text-sm">/{maxRounds}</span>
-            </div>
-          </div>
-          {renderLpBar(`YOU · ${shortWallet}`, playerLp, "player")}
+          <LpBar label={foeLabel} lp={aiLp} max={MAX_LP} foe floaters={lpFloaters('ai')} />
+          <div className="text-center leading-tight">{roundText}</div>
+          <LpBar label={myLabel} lp={playerLp} max={MAX_LP} foe={false} floaters={lpFloaters('player')} />
         </>
       }
+      roundPill={<div className="flex items-baseline gap-2 leading-none">{roundText}</div>}
+      foeBar={<LpBar compact label={foeLabel} lp={aiLp} max={MAX_LP} foe floaters={lpFloaters('ai')} />}
+      myBar={<LpBar compact label={myLabel} lp={playerLp} max={MAX_LP} foe={false} floaters={lpFloaters('player')} />}
+      tallBanner={Boolean(script)}
       headerRight={
         <>
           {!script && (
@@ -511,13 +481,20 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       inspected={inspected}
       history={history}
       deckCount={playerDeck.length}
+      handCount={playerHand.length}
       hand={
         <>
           {playerHand.map((card, idx) => (
-            <div key={`${card.id}-${idx}`} onDoubleClick={() => phase === 'planning' && autoPlace(idx)}>
+            <div
+              key={`${card.id}-${idx}`}
+              onDoubleClick={() => phase === 'planning' && autoPlace(idx)}
+              className="relative"
+              style={{ zIndex: selectedHandIdx === idx ? 50 : playerHand.length - idx }}
+            >
               <Card
                 card={card}
                 size="hand"
+                foil={Boolean(foilIds?.has(card.id))}
                 isSelected={selectedHandIdx === idx}
                 onHover={(c) => c && setInspected(c)}
                 onClick={() => handleHandClick(idx)}
