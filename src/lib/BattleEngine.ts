@@ -60,9 +60,15 @@ export interface RoundResult {
   steps: BattleStep[];
 }
 
+/**
+ * Plays one round. Pass both players' LP from before the round so the round stops at the final blow:
+ * once a step takes a player to 0 LP, nothing after it is played or counted.
+ */
 export function resolveBattleRound(
   pBoardInput: (BoardCard | null)[],
-  aiBoardInput: (BoardCard | null)[]
+  aiBoardInput: (BoardCard | null)[],
+  startPlayerLp?: number,
+  startAiLp?: number
 ): RoundResult {
   const pBoard = pBoardInput.map((c) => (c ? { ...c } : null));
   const aiBoard = aiBoardInput.map((c) => (c ? { ...c } : null));
@@ -181,6 +187,27 @@ export function resolveBattleRound(
         else aiCard.hasShield = false;
 
         addStep('tie', col, 'Tie! Equal ATK, both cards fall.', 0, 0);
+      }
+    }
+  }
+
+  if (startPlayerLp !== undefined && startAiLp !== undefined) {
+    let me = startPlayerLp;
+    let foe = startAiLp;
+    for (let i = 0; i < steps.length; i++) {
+      me += steps[i].playerLpDelta;
+      foe += steps[i].aiLpDelta;
+      if (me <= 0 || foe <= 0) {
+        // The match ends here: drop the later steps and count only the LP changes up to this one.
+        const kept = steps.slice(0, i + 1);
+        return {
+          playerBoard: kept[i].playerBoard,
+          aiBoard: kept[i].aiBoard,
+          playerLpDelta: kept.reduce((n, st) => n + st.playerLpDelta, 0),
+          aiLpDelta: kept.reduce((n, st) => n + st.aiLpDelta, 0),
+          logs: logs.slice(0, i + 1),
+          steps: kept,
+        };
       }
     }
   }

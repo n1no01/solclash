@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     if (card) defenderBoard[lanes[i]] = toBoardCard(card);
   }
 
-  const result = resolveBattleRound(attackerBoard, defenderBoard);
+  const result = resolveBattleRound(attackerBoard, defenderBoard, st.attackerLp, st.defenderLp);
   const attackerLp = Math.max(0, st.attackerLp + result.playerLpDelta);
   const defenderLp = Math.max(0, st.defenderLp + result.aiLpDelta);
 

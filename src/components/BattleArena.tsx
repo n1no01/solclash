@@ -207,7 +207,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       setAiDeck(aiDeck.slice(aiCount));
     }
 
-    const result = resolveBattleRound(playerBoard, nextAi);
+    const result = resolveBattleRound(playerBoard, nextAi, playerLp, aiLp);
     pendingRef.current = {
       pLp: Math.max(0, playerLp + result.playerLpDelta),
       aLp: Math.max(0, aiLp + result.aiLpDelta),
