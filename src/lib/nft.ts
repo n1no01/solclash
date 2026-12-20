@@ -69,7 +69,9 @@ const absolute = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE_URL}${u.st
 export function nftMetadata(cardId: string) {
   const card = cardById(cardId);
   if (!card) return null;
-  const image = absolute(cardImageUrl(card.image));
+  // Served through this site (see rewrites in next.config.ts) so wallets can load it.
+  const file = card.image.split('/').pop() ?? card.image;
+  const image = process.env.NEXT_PUBLIC_CARD_IMAGES_URL ? `${SITE_URL}/nft-img/${file}` : absolute(cardImageUrl(card.image));
   return {
     name: `${card.name} (Foil)`,
     symbol: 'SOLCLASH',
