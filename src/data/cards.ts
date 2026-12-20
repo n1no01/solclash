@@ -1432,6 +1432,132 @@ export const CARDS_DATABASE: CardData[] = [
     image: '/cards/blight-reaver.webp',
     effect: { type: 'DRAIN', value: 400, description: 'Drains 400 LP from your opponent and adds it to yours.' }
   },
+   {
+    id: 'c160',
+    name: 'Maelstrom Sovereign',
+    atk: 2500,
+    element: 'WATER',
+    rarity: 'LEGENDARY',
+    image: '/cards/maelstrom-sovereign.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'Drags the opposing card in this column into the vortex and destroys it before combat.' }
+  },
+  {
+    id: 'c161',
+    name: 'Zephyr Sovereign',
+    atk: 2400,
+    element: 'WIND',
+    rarity: 'LEGENDARY',
+    image: '/cards/zephyr-sovereign.webp',
+    effect: { type: 'RALLY', value: 500, description: 'The cards in the lanes right next to this one gain +500 ATK.' }
+  },
+  {
+    id: 'c162',
+    name: 'Nightfall Executioner',
+    atk: 2000,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/nightfall-executioner.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'Cuts down the opposing card in this column before combat.' }
+  },
+  {
+    id: 'c163',
+    name: 'Sunforged Sentinel',
+    atk: 2100,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/sunforged-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c164',
+    name: 'Canyon Warden',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/canyon-warden.webp',
+    effect: { type: 'SYNERGY', value: 400, description: 'Gains +400 ATK for each other EARTH card on your board.' }
+  },
+  {
+    id: 'c165',
+    name: 'Lumen Inquisitor',
+    atk: 1900,
+    element: 'LIGHT',
+    rarity: 'EPIC',
+    image: '/cards/lumen-inquisitor.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'The lantern light burns the opposing card, reducing its ATK by 700 before combat.' }
+  },
+  {
+    id: 'c166',
+    name: 'Brimstone Alchemist',
+    atk: 1800,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/brimstone-alchemist.webp',
+    effect: { type: 'HEAL', value: 1000, description: 'Brews a restorative flask that heals 1000 LP on activation.' }
+  },
+  {
+    id: 'c167',
+    name: 'Stormwing Harpy',
+    atk: 2000,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/stormwing-harpy.webp',
+    effect: { type: 'PIERCE', value: 400, description: 'Deals +400 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c168',
+    name: 'Duskblade Stalker',
+    atk: 1900,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/duskblade-stalker.webp',
+    effect: { type: 'PIERCE', value: 500, description: 'Strikes from the shadows for +500 bonus direct LP damage on a column win.' }
+  },
+  {
+    id: 'c169',
+    name: 'Ironbard Druids',
+    atk: 1700,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/ironbard-druids.webp',
+    effect: { type: 'RALLY', value: 300, description: 'The cards in the lanes right next to this one gain +300 ATK.' }
+  },
+  {
+    id: 'c170',
+    name: 'Shadowbound Acolyte',
+    atk: 1700,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/shadowbound-acolyte.webp',
+    effect: { type: 'REFLECT', value: 500, description: 'If the opponent wins this column, they take 500 reflected damage.' }
+  },
+  {
+    id: 'c171',
+    name: 'Mist Strider',
+    atk: 1500,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/mist-strider.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c172',
+    name: 'Scorch Hound',
+    atk: 1500,
+    element: 'FIRE',
+    rarity: 'COMMON',
+    image: '/cards/scorch-hound.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'Deals +300 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c173',
+    name: 'Glacial Sprite',
+    atk: 1300,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/glacial-sprite.webp',
+    effect: { type: 'WEAKEN', value: 300, description: 'Freezes the opposing card in this column, reducing its ATK by 300.' }
+  }
 ];
 
 /** A deck may contain at most this many copies of the same card. */

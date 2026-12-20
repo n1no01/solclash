@@ -3,6 +3,7 @@ import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { rollFreePack } from '@/data/freePack';
 import { rollBoosterPack } from '@/data/packs';
+import { bumpCounter } from '@/lib/achievements';
 import { grantCardStatements, readCollection, readEconomy } from '@/lib/collection';
 
 /**
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not open the pack. Try again.' }, { status: 502 });
   }
 
+  await bumpCounter(wallet, 'packs_opened').catch((e) => console.error('achievement counter failed', e));
   const collection = await readCollection(wallet);
   const eco = await readEconomy(wallet);
   return NextResponse.json({

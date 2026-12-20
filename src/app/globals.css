@@ -286,3 +286,21 @@ html { color-scheme: dark; }
 }
 @keyframes foil-sweep { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
 @media (prefers-reduced-motion: reduce) { .card-foil-layer::after { animation: none; opacity: 0; } }
+
+/* ---- Achievements ---- */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.ach-sheet { animation: ach-rise .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ach-rise { from { transform: translateY(24px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+.ach-card-ready { box-shadow: 0 0 0 1px rgba(252,211,77,.25), 0 6px 24px -8px rgba(252,211,77,.45); animation: ach-glow 2.4s ease-in-out infinite; }
+@keyframes ach-glow { 0%, 100% { box-shadow: 0 0 0 1px rgba(252,211,77,.25), 0 6px 24px -8px rgba(252,211,77,.35); } 50% { box-shadow: 0 0 0 1px rgba(252,211,77,.5), 0 6px 28px -4px rgba(252,211,77,.6); } }
+.ach-ready-medal { animation: ach-bob 2.4s ease-in-out infinite; }
+@keyframes ach-bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.06); } }
+.ach-tile-ready { animation: ach-glow 2.4s ease-in-out infinite; }
+.ach-pop { animation: ach-pop .55s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes ach-pop { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.ach-cta { transition: transform .12s ease; }
+.ach-cta:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .ach-sheet, .ach-card-ready, .ach-ready-medal, .ach-tile-ready, .ach-pop { animation: none; }
+}

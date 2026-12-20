@@ -1,3 +1,4 @@
+import { bumpCounter } from '@/lib/achievements';
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
@@ -52,6 +53,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
+  await bumpCounter(wallet, 'crafts').catch((e) => console.error('achievement counter failed', e));
+  if (card.rarity === 'LEGENDARY') await bumpCounter(wallet, 'legendary_crafts').catch((e) => console.error('achievement counter failed', e));
   const collection = await readCollection(wallet);
   return NextResponse.json({ crafted: card, collection, economy: await readEconomy(wallet) });
 }

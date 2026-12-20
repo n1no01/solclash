@@ -5,6 +5,7 @@ import React from 'react';
 import { BookOpen, Flag, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { CardFan } from './CardFan';
 import { DailyQuests } from '@/components/DailyQuests';
+import { AchievementsTile } from '@/components/AchievementsModal';
 import { CARDS_DATABASE } from '@/data/cards';
 import type { CardData } from '@/types/game';
 import type { SavedDeck } from '@/components/DeckBuilderModal';
@@ -136,6 +137,7 @@ export function Hub(p: HubProps) {
               <span className="block text-xs text-zinc-400">Earn free packs and Overlord packs</span>
             </span>
           </button>
+          <AchievementsTile onCollected={p.onProfileChanged} />
         </div>
       </div>
     </div>

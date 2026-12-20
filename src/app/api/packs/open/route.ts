@@ -4,6 +4,7 @@ import { sql } from '@/lib/db';
 import { solToLamports } from '@/lib/lamports';
 import { BOOSTER_PACKS, rollBoosterPack } from '@/data/packs';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
+import { bumpCounter } from '@/lib/achievements';
 import { grantCardStatements, readCollection, readEconomy } from '@/lib/collection';
 
 interface ParsedTransferInstruction {
@@ -129,6 +130,7 @@ export async function POST(req: NextRequest) {
       throw err;
     }
 
+    await bumpCounter(wallet, 'packs_opened').catch((e) => console.error('achievement counter failed', e));
     const collection = await readCollection(wallet);
 
     const eco = await readEconomy(wallet);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { onRankedMatchFinished } from '@/lib/referral';
 import { onMatchForQuests } from '@/lib/quests';
+import { onMatchForAchievements } from '@/lib/achievements';
 import { getBot } from '@/data/bots';
 import { sql } from '@/lib/db';
 import { getSessionWallet, unauthorized } from '@/lib/auth';
@@ -113,6 +114,19 @@ export async function POST(req: NextRequest) {
       });
     } catch (err) {
       console.error('quest hook failed', err);
+    }
+    // Achievement counters (never block the result).
+    try {
+      await onMatchForAchievements(match.attacker, {
+        result: outcome,
+        botId: getBot(match.defender)?.id ?? null,
+        rounds: st.round,
+        myLp: attackerLp,
+        myRatingBefore: fin.newRating - fin.delta,
+        opponentRating: Number(match.defender_rating),
+      });
+    } catch (err) {
+      console.error('achievement hook failed', err);
     }
     return NextResponse.json({
       steps: result.steps,
