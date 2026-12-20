@@ -205,17 +205,20 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(5,5,13,0.75))]" />
       </div>
 
-      <nav className="relative z-20 max-w-6xl w-full mx-auto px-5 py-4 flex items-center justify-between gap-3">
+      <nav className="relative z-20 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5" aria-label="SolClash home">
-          <span className="font-black text-lg tracking-[0.18em] bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
+          <span className="font-black text-lg max-[360px]:text-base tracking-[0.18em] max-[360px]:tracking-[0.06em] bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
             SOLCLASH
           </span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
+          <span className="max-[430px]:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
             Devnet
           </span>
         </Link>
-        <div className="flex items-center gap-2">
-          <SocialLinks />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* On a phone the social links live in the footer, so the wallet button keeps its room. */}
+          <span className="hidden sm:contents">
+            <SocialLinks />
+          </span>
           <span data-nosound>
             <SoundToggle />
           </span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMusic } from '@/lib/music';
 import React, { useState } from 'react';
 import { ArrowLeft, BookOpen, Flag, Gift, Lock, Package, Play, ScrollText, Settings, Swords, Trophy } from 'lucide-react';
 import { SettingsModal } from '@/components/SettingsModal';
@@ -46,6 +47,7 @@ export function GuestFlow({
   onSignIn: () => void;
   onExit: () => void;
 }) {
+  useMusic('menu');
   const [view, setView] = useState<View>('menu');
   // Has the guided match been won on this device? It decides which mode the menu recommends.
   const [done, setDone] = useState(seenIntro);

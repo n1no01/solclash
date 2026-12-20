@@ -1,5 +1,6 @@
 'use client';
 
+import { useMusic } from '@/lib/music';
 import React, { useCallback, useEffect, useState } from 'react';
 import { PvpArena } from '@/components/PvpArena';
 import type { LeaderboardRow, PvpClientState, PvpOpponent } from '@/types/pvp';
@@ -37,6 +38,7 @@ export function PvpLobby({
   /** Cards the player has made foil, shown with the holographic finish in the arena. */
   foilIds?: ReadonlySet<string>;
 }) {
+  useMusic('menu');
   const [challenged, setChallenged] = useState<PvpOpponent | null>(null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);

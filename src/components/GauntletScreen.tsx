@@ -1,5 +1,6 @@
 'use client';
 
+import { useMusic } from '@/lib/music';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Flag, Loader2, Play, Sparkles, Swords, Trophy } from 'lucide-react';
 import { DraftPicker, btnPrimary } from '@/components/DraftPicker';
@@ -53,6 +54,7 @@ export function GauntletScreen({
   /** Shards or free packs changed (a run was paid out). */
   onChanged: () => void;
 }) {
+  useMusic('menu');
   const [state, setState] = useState<GauntletState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

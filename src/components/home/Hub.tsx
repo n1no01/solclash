@@ -1,5 +1,6 @@
 'use client';
 
+import { useMusic } from '@/lib/music';
 import React from 'react';
 import { BookOpen, Flag, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { CardFan } from './CardFan';
@@ -34,6 +35,7 @@ interface HubProps {
 
 /** What a signed-in player sees: play on the left, daily progress and collection tools on the right. */
 export function Hub(p: HubProps) {
+  useMusic('menu');
   const packs = p.freePacks + p.overlordPacks;
   const tiles = [
     { icon: Layers, tint: 'text-violet-300', title: 'Decks', meta: `${p.decks.length}/5 saved`, onClick: p.onDecks, badge: 0 },

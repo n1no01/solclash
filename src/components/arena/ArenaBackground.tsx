@@ -10,8 +10,7 @@ import type { ElementType } from '@/types/game';
  * It is dimmed, so numbers and cards stay readable, and it fades in once loaded.
  * If the image is missing or the setting is off, nothing is drawn and the plain arena shows.
  */
-export function ArenaBackground({ element }: { element?: ElementType }) {
-  const settings = useSettings();
+export function useArenaElement(element?: ElementType): ElementType | null {
   // The random pick is only made in the browser (never while the page is prerendered), once per arena.
   const [box] = useState<{ v: ElementType | null }>(() => ({ v: null }));
   const picked = useSyncExternalStore(
@@ -19,8 +18,13 @@ export function ArenaBackground({ element }: { element?: ElementType }) {
     () => (box.v ??= ARENA_ELEMENTS[Math.floor(Math.random() * ARENA_ELEMENTS.length)]),
     () => null
   );
+  return element ?? picked;
+}
+
+export function ArenaBackground({ element }: { element: ElementType | null }) {
+  const settings = useSettings();
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const el = element ?? picked;
+  const el = element;
 
   if (!el || !arenaBackgroundsAvailable || !settings.arenaBg || state === 'failed') return null;
 

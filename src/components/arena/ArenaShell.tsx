@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Info, Layers, ScrollText, Settings, X } from 'lucide-react';
 import { SettingsModal } from '@/components/SettingsModal';
-import { ArenaBackground } from '@/components/arena/ArenaBackground';
+import { useMusic } from '@/lib/music';
+import { ArenaBackground, useArenaElement } from '@/components/arena/ArenaBackground';
 import { Card, effectTag } from '@/components/Card';
 import { ELEMENT_BEATS } from '@/lib/BattleEngine';
 import type { BoardCard, CardData, ElementType } from '@/types/game';
@@ -138,6 +139,8 @@ export interface ArenaShellProps {
  */
 export function ArenaShell({ shakeEl, ...p }: ArenaShellProps) {
   const [logOpen, setLogOpen] = useState(false);
+  const arenaEl = useArenaElement(p.arenaElement);
+  useMusic(arenaEl ? (arenaEl.toLowerCase() as 'fire') : null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const logRef = useRef<HTMLUListElement>(null);
   const sheetRef = useRef<HTMLUListElement>(null);
@@ -150,7 +153,7 @@ export function ArenaShell({ shakeEl, ...p }: ArenaShellProps) {
   return (
     <main style={{ ['--banner-h' as string]: p.tallBanner ? '3.4rem' : '1.9rem' }} className="h-dvh w-screen overflow-hidden bg-[#06070d] text-zinc-100 flex flex-col select-none relative touch-manipulation pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <ArenaBackground element={p.arenaElement} />
+        <ArenaBackground element={arenaEl} />
         <div className="absolute -top-40 left-1/4 w-[32rem] h-[32rem] bg-violet-600/15 rounded-full blur-3xl" />
         <div className="absolute -bottom-40 right-1/4 w-[32rem] h-[32rem] bg-emerald-500/10 rounded-full blur-3xl" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.5))]" />

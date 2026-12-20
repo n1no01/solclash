@@ -1,5 +1,6 @@
 "use client";
 
+import { useMusic } from '@/lib/music';
 import React from "react";
 import { Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets, KeyRound, Play, HelpCircle } from "lucide-react";
 import { Card } from "@/components/Card";
@@ -63,6 +64,7 @@ interface LandingProps {
 
 /** The front page for guests and for wallets that have not signed in yet. */
 export function Landing({ signedInWallet, signingIn, signInReady, signInError, challenge, onPlayGuest, onSignIn, onTutorial }: LandingProps) {
+  useMusic('menu');
   // One legendary per lane for the showcase: different elements, so the lanes look different.
   const legends: CardData[] = [];
   for (const c of CARDS_DATABASE) {

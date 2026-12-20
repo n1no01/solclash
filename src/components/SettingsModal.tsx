@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { Pencil, Settings as SettingsIcon, X } from 'lucide-react';
 import { sfx, setMuted, setVolume, useMuted, useVolume } from '@/lib/sound';
+import { musicAvailable, setMusic, useMusicSettings } from '@/lib/music';
 import { updateSettings, useReducedMotion, useSettings, type Settings } from '@/lib/settings';
 
 interface SettingsModalProps {
@@ -48,6 +49,7 @@ export function SettingsModal({ onClose, username, signedIn = false, onEditName 
   const muted = useMuted();
   const volume = useVolume();
   const settings = useSettings();
+  const music = useMusicSettings();
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -135,6 +137,33 @@ export function SettingsModal({ onClose, username, signedIn = false, onEditName 
           </div>
         </section>
 
+        {musicAvailable && (
+          <section className="mt-5" aria-label="Music">
+            <h3 className="text-xs font-bold text-zinc-400">Music</h3>
+            <div className="mt-1 divide-y divide-white/10">
+              <Switch label="Background music" checked={music.on} onChange={(on) => setMusic({ on })} />
+              <div className={`py-3 ${music.on ? '' : 'opacity-50'}`}>
+                <label htmlFor="music-volume" className="flex items-center justify-between text-sm font-bold">
+                  Music volume
+                  <span className="font-mono text-xs text-zinc-400 tabular-nums">{Math.round(music.volume * 100)}%</span>
+                </label>
+                <input
+                  id="music-volume"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={Math.round(music.volume * 100)}
+                  disabled={!music.on}
+                  onChange={(e) => setMusic({ volume: Number(e.target.value) / 100 })}
+                  className="mt-2 w-full accent-cyan-300 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <p className="mt-1 text-xs text-zinc-500">On iPhone the volume follows the phone volume buttons.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="mt-5" aria-label="Display">
           <h3 className="text-xs font-bold text-zinc-400">Display</h3>
           <div className="mt-1 divide-y divide-white/10">
@@ -168,9 +197,11 @@ export function SettingsModal({ onClose, username, signedIn = false, onEditName 
           </div>
         </section>
 
+        {musicAvailable && <p className="mt-5 text-center text-xs text-zinc-500">Music: Made with ElevenMusic</p>}
+
         <button
           onClick={onClose}
-          className="mt-5 w-full font-bold py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
+          className="mt-3 w-full font-bold py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 cursor-pointer"
         >
           Done
         </button>
