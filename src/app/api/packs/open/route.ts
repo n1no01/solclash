@@ -58,7 +58,9 @@ export async function POST(req: NextRequest) {
     const alreadyUsed = await sql`
       SELECT tx_signature FROM pack_purchases WHERE tx_signature = ${txSignature}
     `;
-    if (alreadyUsed.length > 0) {
+    // A payment that already paid an NFT mint fee cannot also buy a pack.
+    const usedForNft = await sql`SELECT 1 FROM nft_cards WHERE tx_signature = ${txSignature}`.catch(() => []);
+    if (alreadyUsed.length > 0 || usedForNft.length > 0) {
       return NextResponse.json({ error: 'Transaction already claimed' }, { status: 409 });
     }
 

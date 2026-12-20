@@ -1,7 +1,12 @@
 'use client';
 
 import { sfx } from '@/lib/sound';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useClient } from '@solana/react';
+import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
+import type { AppClient } from '@/providers/providers';
+import { mintFoilNft } from '@/lib/nftClient';
+import { NftModal } from './NftModal';
 import { CARDS_DATABASE } from '@/data/cards';
 import { CRAFT_COST, FOIL_COST, MAX_COPIES_OWNED, SHARD_VALUE } from '@/data/economy';
 import type { CardData, ElementType, Rarity } from '@/types/game';
@@ -76,6 +81,65 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const client = useClient<AppClient>();
+  const connected = useConnectedWallet(client);
+  const [nftEnabled, setNftEnabled] = useState(false);
+  const [nftFee, setNftFee] = useState('0.004');
+  const [nftOpen, setNftOpen] = useState(false);
+  const [mintStage, setMintStage] = useState<'pay' | 'mint' | null>(null);
+
+  // Show the NFT box only when the server has NFT cards switched on.
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/nft', { cache: 'no-store' });
+        const data = await res.json();
+        if (!off) {
+          setNftEnabled(Boolean(data.enabled));
+          if (data.feeSol) setNftFee(String(data.feeSol));
+        }
+      } catch {
+        /* hidden */
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  const applyCollection = (rows: Rows) => {
+    setOwned(toOwned(rows));
+    setFoilSet(toFoil(rows));
+    onChanged();
+  };
+
+  const mintNft = async (card: CardData) => {
+    const signer = connected?.signer;
+    if (!signer) {
+      setMessage({ ok: false, text: 'Connect your wallet to mint an NFT.' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    let paid = false;
+    try {
+      const r = await mintFoilNft(client, signer, card.id, (stage) => {
+        if (stage === 'mint') paid = true;
+        setMintStage(stage);
+      });
+      applyCollection(r.collection);
+      sfx('craft');
+      setMessage({ ok: true, text: `${card.name} is now an NFT in your wallet.` });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Could not mint the NFT.' });
+      // The fee went through but the NFT was not created: the list has a Finish button for that.
+      if (paid) setNftOpen(true);
+    } finally {
+      setMintStage(null);
+      setBusy(false);
+    }
+  };
 
   const have = (id: string) => Math.min(owned[id] ?? 0, MAX_COPIES_OWNED);
 
@@ -431,6 +495,39 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
                       </div>
                     );
                   })()}
+                  {nftEnabled && (
+                    <div className="rounded-xl bg-white/5 border border-white/10 p-3 space-y-2">
+                      <p className="text-xs font-bold text-sky-200 flex items-center gap-1.5">
+                        <Gem className="w-3.5 h-3.5" />
+                        NFT card
+                      </p>
+                      <p className="text-xs text-zinc-400 leading-relaxed">
+                        Turn one foil copy into an NFT in your wallet. It leaves your collection until you import it back.
+                      </p>
+                      <button
+                        onClick={() => void mintNft(selected)}
+                        disabled={busy || !foilSet.has(selected.id) || have(selected.id) === 0}
+                        className="w-full flex items-center justify-center gap-1.5 font-bold py-2.5 rounded-xl text-sm bg-sky-400/15 hover:bg-sky-400/25 border border-sky-300/35 text-sky-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        {mintStage === 'pay' ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" /> Approve in your wallet…
+                          </>
+                        ) : mintStage === 'mint' ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" /> Creating NFT…
+                          </>
+                        ) : !foilSet.has(selected.id) ? (
+                          'Make it foil first'
+                        ) : (
+                          `Mint as NFT (${nftFee} SOL)`
+                        )}
+                      </button>
+                      <button onClick={() => setNftOpen(true)} className="text-xs text-sky-300 hover:underline cursor-pointer">
+                        My NFTs and import
+                      </button>
+                    </div>
+                  )}
                   {message && (
                     <p
                       className={`text-xs rounded-xl px-3 py-2 border ${message.ok ? 'text-emerald-200 bg-emerald-400/10 border-emerald-300/25' : 'text-amber-300 bg-amber-400/10 border-amber-400/30'}`}
@@ -451,6 +548,7 @@ export function CollectionModal({ collection, shards, onClose, onChanged }: Coll
           )}
         </div>
       </div>
+      {nftOpen && <NftModal onClose={() => setNftOpen(false)} onCollection={applyCollection} />}
     </div>
   );
 }
