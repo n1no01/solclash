@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { CARDS_DATABASE } from '@/data/cards';
@@ -11,7 +11,6 @@ import type { CardData } from '@/types/game';
 const ORDER = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'] as const;
 const RANK: Record<string, number> = { COMMON: 0, RARE: 1, EPIC: 2, LEGENDARY: 3 };
 
-/** Fades its children in once, the first time they scroll into view. */
 function Reveal({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
   const el = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
@@ -25,7 +24,7 @@ function Reveal({ children, className = '', delay = 0 }: { children: React.React
           io.disconnect();
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.2 },
     );
     io.observe(node);
     return () => io.disconnect();
@@ -37,12 +36,8 @@ function Reveal({ children, className = '', delay = 0 }: { children: React.React
   );
 }
 
-function bestCard(element: string): CardData | undefined {
-  return CARDS_DATABASE.filter((c) => c.element === element).sort((a, b) => (RANK[b.rarity] ?? 0) - (RANK[a.rarity] ?? 0) || b.atk - a.atk)[0];
-}
-
 const STYLES = `
-.lore-reveal { opacity: 0; transform: translateY(28px); transition: opacity 1.1s ease, transform 1.1s ease; }
+.lore-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .lore-reveal.lore-in { opacity: 1; transform: none; }
 @keyframes lore-spin { to { transform: rotate(360deg); } }
 @keyframes lore-breathe { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.06); } }
@@ -65,7 +60,6 @@ const CRACKS = [
 
 const clamp01 = (v: string) => `clamp(0, ${v}, 1)`;
 
-/** Scroll-driven scene: the ring cracks, breaks, and the six shards fall to the ground. */
 function ShatterStage() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -95,6 +89,13 @@ function ShatterStage() {
   return (
     <div ref={box} className="relative h-[340dvh]" style={{ ['--p' as string]: 0 }}>
       <div className="sticky top-0 h-dvh overflow-hidden">
+        {/* Scroll progress bar */}
+        <div
+          className="fixed top-0 left-0 h-[2px] z-30 bg-gradient-to-r from-orange-400 via-violet-400 to-cyan-300 origin-left"
+          style={{ width: 'calc(var(--p) * 100%)' }}
+          aria-hidden
+        />
+
         <Link href="/" className="absolute top-5 left-5 z-20 font-black tracking-[0.18em] text-white hover:text-violet-200 transition">
           SOLCLASH
         </Link>
@@ -103,25 +104,26 @@ function ShatterStage() {
         </Link>
 
         {/* Captions */}
-        <div className="absolute inset-x-0 top-16 sm:top-20 z-10 px-6 text-center pointer-events-none">
-          <div className="max-w-xl mx-auto relative">
+        <div className="absolute inset-x-0 top-12 sm:top-16 z-10 px-6 text-center pointer-events-none">
+          <div className="max-w-md mx-auto relative">
             <div style={{ opacity: `calc(${clamp01('calc((0.2 - var(--p)) * 12)')})` }}>
-              <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">The Shattered Cradle</h1>
-              <p className="mt-3 text-base sm:text-lg text-zinc-300 leading-relaxed">{STORY[0]}</p>
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">The Shattered Cradle</h1>
+              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">{STORY[0]}</p>
             </div>
             <div className="absolute inset-x-0 top-0" style={{ opacity: `calc(${clamp01('calc((var(--p) - 0.62) * 10)')})` }}>
               <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">The Shattering</h2>
-              <p className="mt-3 text-base sm:text-xl text-zinc-300 leading-relaxed">{STORY[1]}</p>
+              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">{STORY[1]}</p>
             </div>
           </div>
         </div>
 
-        {/* The ring and its cracks, centred a little below the middle */}
-        <div className="absolute left-1/2 top-[59%] w-56 h-56 sm:w-72 sm:h-72 -ml-28 sm:-ml-36 -mt-28 sm:-mt-36" aria-hidden
+        {/* Ring & cracks */}
+        <div
+          className="absolute left-1/2 top-[65%] w-48 h-48 sm:w-64 sm:h-64 -ml-24 sm:-ml-32 -mt-24 sm:-mt-32"
+          aria-hidden
           style={{
             opacity: clamp01('calc(1 - (var(--p) - 0.3) * 12)'),
-            transform: 'translate(calc(sin(var(--p) * 900deg) * clamp(0px, calc((var(--p) - 0.12) * 40px), 6px)), 0) scale(calc(1 + clamp(0, calc((var(--p) - 0.1) * 0.5), 0.1)))',
-            filter: 'brightness(calc(1 + clamp(0, calc((var(--p) - 0.1) * 6), 1.2)))',
+            transform: 'scale(calc(1 + clamp(0, calc((var(--p) - 0.1) * 0.5), 0.12)))',
           }}
         >
           <div className="lore-ring absolute inset-0 rounded-full blur-2xl opacity-70" />
@@ -138,16 +140,24 @@ function ShatterStage() {
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ strokeDasharray: 1, strokeDashoffset: `calc(1 - ${clamp01(`calc((var(--p) - ${0.08 + i * 0.02}) / 0.16)`)})`, filter: 'drop-shadow(0 0 4px #fff)' }}
+                style={{
+                  strokeDasharray: 1,
+                  strokeDashoffset: `calc(1 - ${clamp01(`calc((var(--p) - ${0.08 + i * 0.02}) / 0.16)`)})`,
+                  filter: 'drop-shadow(0 0 4px #fff)',
+                }}
               />
             ))}
           </svg>
         </div>
 
-        {/* White flash at the break */}
-        <div className="absolute inset-0 bg-white pointer-events-none" style={{ opacity: `calc(${clamp01('calc(1 - (var(--p) - 0.3) * 14)')} * ${clamp01('calc((var(--p) - 0.26) * 25)')} * 0.55)` }} aria-hidden />
+        {/* Break flash */}
+        <div
+          className="absolute inset-0 bg-white pointer-events-none"
+          style={{ opacity: `calc(${clamp01('calc(1 - (var(--p) - 0.3) * 14)')} * ${clamp01('calc((var(--p) - 0.26) * 25)')} * 0.55)` }}
+          aria-hidden
+        />
 
-        {/* Shards: leave the ring, fall, land */}
+        {/* Shards */}
         {ORDER.map((el, i) => {
           const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
           const ox = Math.round(Math.cos(a) * 100);
@@ -170,10 +180,13 @@ function ShatterStage() {
               >
                 <span
                   className="block w-10 h-14"
-                  style={{ background: color, clipPath: 'polygon(50% 0, 100% 38%, 72% 100%, 18% 82%, 0 30%)', filter: `drop-shadow(0 0 calc(10px + ${t} * 12px) ${color})` }}
+                  style={{
+                    background: color,
+                    clipPath: 'polygon(50% 0, 100% 38%, 72% 100%, 18% 82%, 0 30%)',
+                    filter: `drop-shadow(0 0 calc(10px + ${t} * 12px) ${color})`,
+                  }}
                 />
               </div>
-              {/* Impact: a burst and an ember glow on the ground where the shard lands */}
               <div
                 className="absolute left-1/2 top-[59%] w-16 h-16 -ml-8 -mt-8 rounded-full pointer-events-none"
                 aria-hidden
@@ -186,14 +199,21 @@ function ShatterStage() {
               <div
                 className="absolute left-1/2 top-[59%] w-20 h-4 -ml-10 rounded-full pointer-events-none blur-md"
                 aria-hidden
-                style={{ background: color, transform: `translate(${landX}, calc(${ground} + 46px))`, opacity: `calc(${clamp01(`calc(${t} * 5 - 4)`)} * 0.7)` }}
+                style={{
+                  background: color,
+                  transform: `translate(${landX}, calc(${ground} + 46px))`,
+                  opacity: `calc(${clamp01(`calc(${t} * 5 - 4)`)} * 0.7)`,
+                }}
               />
             </React.Fragment>
           );
         })}
 
-        <p className="absolute bottom-6 inset-x-0 text-center text-xs text-zinc-500 animate-pulse" style={{ opacity: clamp01('calc(1 - var(--p) * 30)') }}>
-          Scroll
+        <p
+          className="absolute bottom-6 inset-x-0 text-center text-xs uppercase tracking-[0.2em] text-zinc-500 animate-pulse"
+          style={{ opacity: clamp01('calc(1 - var(--p) * 30)') }}
+        >
+          Scroll to witness
         </p>
       </div>
     </div>
@@ -201,13 +221,23 @@ function ShatterStage() {
 }
 
 export function LoreStory() {
+  const championCards = useMemo(() => {
+    const map: Partial<Record<(typeof ORDER)[number], CardData>> = {};
+    for (const el of ORDER) {
+      map[el] = CARDS_DATABASE.filter((c) => c.element === el).sort(
+        (a, b) => (RANK[b.rarity] ?? 0) - (RANK[a.rarity] ?? 0) || b.atk - a.atk,
+      )[0];
+    }
+    return map;
+  }, []);
+
   return (
     <div className="bg-zinc-950 text-zinc-300 overflow-x-clip">
       <style>{STYLES}</style>
 
       <ShatterStage />
 
-      {/* The world, the keepers, the cards */}
+      {/* Story chapters */}
       <section className="px-6 py-24 flex flex-col items-center gap-24 text-center">
         {[
           { t: 'A split world', p: STORY[2] },
@@ -219,25 +249,48 @@ export function LoreStory() {
             <p className="mt-4 text-lg text-zinc-300 leading-relaxed">{c.p}</p>
           </Reveal>
         ))}
+
+        {/* Quick faction jump */}
+        <Reveal className="flex flex-wrap justify-center gap-2.5 max-w-2xl">
+          {FACTIONS.map((f) => {
+            const color = ELEMENT_COLOR[f.element];
+            return (
+              <a
+                key={f.element}
+                href={`#faction-${f.element.toLowerCase()}`}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide border transition hover:scale-105"
+                style={{ borderColor: `${color}66`, color, backgroundColor: `${color}14` }}
+              >
+                {f.name}
+              </a>
+            );
+          })}
+        </Reveal>
       </section>
 
       {/* Factions */}
       <section aria-label="Factions">
         {FACTIONS.map((f, i) => {
           const color = ELEMENT_COLOR[f.element];
-          const card = bestCard(f.element);
+          const card = championCards[f.element];
           const flip = i % 2 === 1;
           return (
-            <div key={f.name} className="relative px-6 py-20 sm:py-28 overflow-hidden" style={{ background: `radial-gradient(ellipse at ${flip ? '25%' : '75%'} 50%, ${color}26, transparent 62%)` }}>
+            <div
+              key={f.name}
+              id={`faction-${f.element.toLowerCase()}`}
+              className="relative scroll-mt-12 px-6 py-20 sm:py-28 overflow-hidden"
+              style={{ background: `radial-gradient(ellipse at ${flip ? '25%' : '75%'} 50%, ${color}24, transparent 62%)` }}
+            >
               <div className={`relative max-w-4xl mx-auto flex flex-col ${flip ? 'md:flex-row-reverse' : 'md:flex-row'} items-center gap-10 md:gap-16`}>
                 <Reveal className="shrink-0">
                   {card && (
-                    <div className="lore-card" style={{ filter: `drop-shadow(0 0 28px ${color}77)` }}>
+                    <div className="lore-card transition-transform duration-500 hover:-translate-y-1.5" style={{ filter: `drop-shadow(0 0 28px ${color}77)` }}>
                       <Card card={card} size="lg" />
                     </div>
                   )}
                 </Reveal>
-                <Reveal className="text-center md:text-left" delay={150}>
+                <Reveal className="text-center md:text-left" delay={120}>
+                  <p className="text-xs uppercase tracking-[0.24em] text-zinc-400 mb-2">{f.realm}</p>
                   <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight">{f.name}</h3>
                   <p className="mt-2 text-lg italic" style={{ color }}>
                     “{f.line}”
@@ -250,7 +303,7 @@ export function LoreStory() {
         })}
       </section>
 
-      {/* You */}
+      {/* Ending CTA */}
       <section className="min-h-[80dvh] flex flex-col items-center justify-center text-center px-6 py-24">
         <Reveal className="max-w-xl">
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">You are a new keeper</h2>
@@ -262,6 +315,7 @@ export function LoreStory() {
           >
             Claim your shard
           </Link>
+          <p className="mt-4 text-xs text-zinc-500">Sworn element can be changed once every 30 days.</p>
         </Reveal>
       </section>
     </div>

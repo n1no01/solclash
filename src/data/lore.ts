@@ -15,15 +15,16 @@ export interface Faction {
   name: string;
   line: string;
   text: string;
+  realm: string;
 }
 
 export const FACTIONS: Faction[] = [
-  { element: 'FIRE', name: 'Cinder Throne', line: 'Rule by flame, rise from ash.', text: 'Forge-lords who believe the Source broke because it was too weak to burn. They fight fast and hit hard, and they never retreat from a lane.' },
-  { element: 'WATER', name: 'Tide Courts', line: 'Patience drowns every empire.', text: 'Drifting courts of tide-speakers who keep the memory of the world. They heal, outlast and wait for the moment the current turns.' },
-  { element: 'EARTH', name: 'Stone Covenant', line: 'What stands, endures.', text: 'Mountain clans who swore to hold the ground where the first shard fell. Slow to move, impossible to break.' },
-  { element: 'WIND', name: 'Skyborne', line: 'No border holds the sky.', text: 'Nomads of the high currents who chase shards across the clouds. They strike from the side and are gone before the dust settles.' },
-  { element: 'LIGHT', name: 'Dawn Order', line: 'Gather the pieces, restore the whole.', text: 'Wardens who want to reforge the Source. They believe every shard belongs in one hand, and that hand should be theirs.' },
-  { element: 'DARK', name: 'Hollow Crown', line: 'The break was a gift.', text: 'A secret court that thinks the Source was a cage. They drain, deceive and feed on the cracks the Shattering left behind.' },
+  { element: 'FIRE', name: 'Cinder Throne', realm: 'The Cinderlands', line: 'Rule by flame, rise from ash.', text: 'Forge-lords who believe the Source broke because it was too weak to burn. They fight fast and hit hard, and they never retreat from a lane.' },
+  { element: 'WATER', name: 'Tide Courts', realm: 'The Hollow Deep', line: 'Patience drowns every empire.', text: 'Drifting courts of tide-speakers who keep the memory of the world. They heal, outlast and wait for the moment the current turns.' },
+  { element: 'EARTH', name: 'Stone Covenant', realm: 'The First Crag', line: 'What stands, endures.', text: 'Mountain clans who swore to hold the ground where the first shard fell. Slow to move, impossible to break.' },
+  { element: 'WIND', name: 'Skyborne', realm: 'The Skyreach', line: 'No border holds the sky.', text: 'Nomads of the high currents who chase shards across the clouds. They strike from the side and are gone before the dust settles.' },
+  { element: 'LIGHT', name: 'Dawn Order', realm: 'The Sunspire', line: 'Gather the pieces, restore the whole.', text: 'Wardens who want to reforge the Source. They believe every shard belongs in one hand, and that hand should be theirs.' },
+  { element: 'DARK', name: 'Hollow Crown', realm: 'The Eclipse Veil', line: 'The break was a gift.', text: 'A secret court that thinks the Source was a cage. They drain, deceive and feed on the cracks the Shattering left behind.' },
 ];
 
 export const STORY: string[] = [
@@ -32,5 +33,5 @@ export const STORY: string[] = [
   'The world did not end. It split. Wherever a shard landed, the land took on its nature: embers drifting over the Cinderlands, black tides in the Hollow Deep, floating stone in the Skyreach.',
   'Anyone who holds a shard long enough can bind with it. A bound shard answers with cards: creatures, relics and spirits of its element, summoned into three lanes to fight for their keeper.',
   'Six factions now fight over the pieces. Some want to heal the Source, some want to rule through it, and some want it to stay broken.',
-  'You are a new keeper. Your first shards are small, but they grow when you win, and every duel decides who shapes what comes after the Shattering.',
+  'You are a new keeper. Choose the element you swear to — a bond held for thirty days before the shards allow you to turn. Your first pieces are small, but they grow when you win, and every duel decides who shapes what comes after the Shattering.',
 ];
