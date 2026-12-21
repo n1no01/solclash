@@ -89,7 +89,7 @@ function ShatterStage() {
   return (
     <div ref={box} className="relative h-[340dvh]" style={{ ['--p' as string]: 0 }}>
       <div className="sticky top-0 h-dvh overflow-hidden">
-        {/* Scroll progress bar */}
+        {/* Scroll progress bar  */}
         <div
           className="fixed top-0 left-0 h-[2px] z-30 bg-gradient-to-r from-orange-400 via-violet-400 to-cyan-300 origin-left"
           style={{ width: 'calc(var(--p) * 100%)' }}
