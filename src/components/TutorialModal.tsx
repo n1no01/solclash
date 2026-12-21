@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Gem, Gift, Heart, Layers, Swords, Trophy, X } from 'lucide-react';
+import { INTRO_SLIDES } from '@/data/lore';
+import { ArrowLeft, ArrowRight, BookOpen, Gem, Gift, Heart, Layers, Swords, Trophy, X } from 'lucide-react';
 
 const SLIDES = [
+  ...INTRO_SLIDES.map((s) => ({ icon: BookOpen, title: s.title, text: s.text })),
   {
     icon: Layers,
     title: 'Three lanes, five cards in hand',

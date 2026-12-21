@@ -1007,7 +1007,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'LEGENDARY',
     image: '/cards/doomking-necromancer.webp',
-    effect: { type: 'DRAIN', value: 800, description: 'Spectral souls feed their king: drains 800 LP from your opponent and adds it to yours.' }
+    effect: { type: 'DRAIN', value: 700, description: 'Spectral souls feed their king: drains 700 LP from your opponent and adds it to yours.' }
   },
   {
     id: 'c113',
@@ -1557,6 +1557,114 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'COMMON',
     image: '/cards/glacial-sprite.webp',
     effect: { type: 'WEAKEN', value: 300, description: 'Freezes the opposing card in this column, reducing its ATK by 300.' }
+  },
+  {
+    id: 'c174',
+    name: 'Phoenix Reborn',
+    atk: 2000,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/phoenix-reborn.webp',
+    effect: { type: 'HEAL', value: 900, description: 'Restores 900 LP to you before combat begins.' }
+  },
+  {
+    id: 'c175',
+    name: 'Obsidian Warlord',
+    atk: 2000,
+    element: 'FIRE',
+    rarity: 'RARE',
+    image: '/cards/obsidian-warlord.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c176',
+    name: 'Obsidian Monarch',
+    atk: 2150,
+    element: 'FIRE',
+    rarity: 'EPIC',
+    image: '/cards/obsidian-monarch.webp',
+    effect: { type: 'PIERCE', value: 450, description: 'Deals +450 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c177',
+    name: 'Coral Mystic',
+    atk: 1400,
+    element: 'WATER',
+    rarity: 'COMMON',
+    image: '/cards/coral-mystic.webp',
+    effect: { type: 'HEAL', value: 1000, description: 'Restores 1000 LP to you before combat begins.' }
+  },
+  {
+    id: 'c178',
+    name: 'Titan of the Mountain',
+    atk: 2600,
+    element: 'EARTH',
+    rarity: 'LEGENDARY',
+    image: '/cards/titan-of-the-mountain.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c179',
+    name: 'Tectonic Colossus',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/tectonic-colossus.webp',
+    effect: { type: 'DESTROY_OPP', value: 0, description: 'Destroys the opposing card in the same column before combat!' }
+  },
+  {
+    id: 'c180',
+    name: 'Terracotta Titan',
+    atk: 2100,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/terracota-titan.webp',
+    effect: { type: 'WEAKEN', value: 700, description: 'Freezes the opposing card in this column, reducing its ATK by 700.' }
+  },
+  {
+    id: 'c181',
+    name: 'Worldroot Behemoth',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/worldroot-behemoth.webp',
+    effect: { type: 'SYNERGY', value: 350, description: 'Gains +350 ATK for each other EARTH card on your board.' }
+  },
+  {
+    id: 'c182',
+    name: 'Cyclone Roc',
+    atk: 2450,
+    element: 'WIND',
+    rarity: 'LEGENDARY',
+    image: '/cards/cyclone-roc.webp',
+    effect: { type: 'PIERCE', value: 600, description: 'Deals +600 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c183',
+    name: 'Zephyr Dancer',
+    atk: 1550,
+    element: 'WIND',
+    rarity: 'COMMON',
+    image: '/cards/zephyr-dancer.webp',
+    effect: { type: 'RALLY', value: 300, description: 'The cards in the lanes next to this one gain +300 ATK.' }
+  },
+  {
+    id: 'c184',
+    name: 'Plague Doctor of the Void',
+    atk: 1900,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/plague-doctor-of-the-void.webp',
+    effect: { type: 'DRAIN', value: 600, description: 'Drains 600 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c185',
+    name: 'Wraith King',
+    atk: 2400,
+    element: 'DARK',
+    rarity: 'LEGENDARY',
+    image: '/cards/wraith-king.webp',
+    effect: { type: 'DRAIN', value: 800, description: 'Drains 800 LP from your opponent and adds it to yours.' }
   }
 ];
 

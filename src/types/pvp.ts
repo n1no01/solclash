@@ -53,6 +53,8 @@ export interface LeaderboardRow {
   wallet: string;
   /** Username, or the shortened wallet address when none is set. */
   name: string;
+  /** Faction key (an element name), or null. */
+  faction?: string | null;
   rating: number;
   wins: number;
   losses: number;

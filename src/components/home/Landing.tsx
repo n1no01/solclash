@@ -10,6 +10,8 @@ import { ELEMENT_COLOR } from "@/lib/elements";
 import { ELEMENT_BONUS } from "@/lib/BattleEngine";
 import { CARDS_DATABASE } from "@/data/cards";
 import type { CardData } from "@/types/game";
+import { LORE_TAGLINE, FACTIONS } from "@/data/lore";
+import Link from "next/link";
 
 const PRIMARY_BTN =
   "group flex items-center gap-2.5 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 font-black px-8 py-4 rounded-2xl text-base transition cursor-pointer shadow-[0_0_44px_rgba(139,92,246,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300";
@@ -85,6 +87,10 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
                 Instant clashes.
               </span>
             </h1>
+            <p className="text-zinc-200 text-base max-w-md leading-relaxed italic">
+              {LORE_TAGLINE}{" "}
+              <Link href="/lore" className="not-italic text-cyan-300 underline underline-offset-4 whitespace-nowrap">Read the story</Link>
+            </p>
             <p className="text-zinc-300/90 text-lg max-w-md leading-relaxed">
               A card battler on Solana. Place up to three cards, watch every lane resolve, and drain your
               opponent&apos;s life points before round six.
@@ -259,6 +265,20 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
               </li>
             ))}
           </ul>
+        </section>
+
+        {/* Factions */}
+        <section className="mt-20" aria-labelledby="factions-title">
+          <h2 id="factions-title" className="text-2xl sm:text-3xl font-black tracking-tight">Six factions fight over the shards</h2>
+          <ul className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {FACTIONS.map((f) => (
+              <li key={f.name} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" style={{ borderLeftColor: ELEMENT_COLOR[f.element], borderLeftWidth: 3 }}>
+                <h3 className="font-bold">{f.name}</h3>
+                <p className="text-sm text-zinc-400 mt-1">{f.line}</p>
+              </li>
+            ))}
+          </ul>
+          <Link href="/lore" className="inline-block mt-4 text-sm text-cyan-300 underline underline-offset-4">Read the full story</Link>
         </section>
 
         {/* Closing call to action */}

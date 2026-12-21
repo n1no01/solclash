@@ -1,9 +1,12 @@
 'use client';
 
 import { useMusic } from '@/lib/music';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BookOpen, Flag, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { CardFan } from './CardFan';
+import { SHARD_TOOLTIP } from '@/data/lore';
+import { FactionBadge } from '@/components/FactionBadge';
+import { FactionModal } from '@/components/FactionModal';
 import { DailyQuests } from '@/components/DailyQuests';
 import { AchievementsTile } from '@/components/AchievementsModal';
 import { CARDS_DATABASE } from '@/data/cards';
@@ -37,6 +40,43 @@ interface HubProps {
 /** What a signed-in player sees: play on the left, daily progress and collection tools on the right. */
 export function Hub(p: HubProps) {
   useMusic('menu');
+  // The faction is loaded and saved here, so the page above does not need to know about it.
+  const [faction, setFaction] = useState<string | null>(null);
+  const [lockedUntil, setLockedUntil] = useState<string | null>(null);
+  const [factionLoaded, setFactionLoaded] = useState(false);
+  const [factionOpen, setFactionOpen] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      await Promise.resolve();
+      try {
+        const res = await fetch('/api/faction', { cache: 'no-store' });
+        if (!res.ok || cancelled) return;
+        const d = await res.json();
+        if (cancelled) return;
+        setFaction(d.faction ?? null);
+        setLockedUntil(d.changeableAt ?? null);
+        setFactionLoaded(true);
+        // First time here: offer the choice once (remembered in this browser).
+        let seen = false;
+        try {
+          seen = localStorage.getItem('solclash_faction_offered') === '1';
+          if (!d.faction && !seen) {
+            localStorage.setItem('solclash_faction_offered', '1');
+            setFactionOpen(true);
+          }
+        } catch {
+          /* storage unavailable: no automatic prompt */
+        }
+      } catch {
+        /* the badge simply stays hidden */
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const packs = p.freePacks + p.overlordPacks;
   const tiles = [
     { icon: Layers, tint: 'text-violet-300', title: 'Decks', meta: `${p.decks.length}/5 saved`, onClick: p.onDecks, badge: 0 },
@@ -60,8 +100,23 @@ export function Hub(p: HubProps) {
               <span className="truncate">{p.username ?? 'Choose a name'}</span>
               <Pencil className="w-4 h-4 shrink-0 text-zinc-400" />
             </button>
+            {factionLoaded && (
+              <button
+                onClick={() => setFactionOpen(true)}
+                className="mt-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300 rounded-full"
+                aria-label={faction ? 'Change faction' : 'Choose a faction'}
+              >
+                {faction ? (
+                  <FactionBadge faction={faction} />
+                ) : (
+                  <span className="inline-flex items-center rounded-full border border-dashed border-white/25 px-2 py-0.5 text-[11px] font-bold text-zinc-300 hover:text-white">
+                    Choose your faction
+                  </span>
+                )}
+              </button>
+            )}
           </div>
-          <div className="shrink-0 flex items-center gap-1.5 rounded-xl bg-amber-300/10 border border-amber-300/30 px-3 py-2 text-amber-200" title="Shards: spend them on crafting cards">
+          <div className="shrink-0 flex items-center gap-1.5 rounded-xl bg-amber-300/10 border border-amber-300/30 px-3 py-2 text-amber-200" title={SHARD_TOOLTIP}>
             <Sparkles className="w-4 h-4" />
             <span className="font-black tabular-nums">{p.shards}</span>
             <span className="text-xs text-amber-200/70">shards</span>
@@ -140,6 +195,17 @@ export function Hub(p: HubProps) {
           <AchievementsTile onCollected={p.onProfileChanged} />
         </div>
       </div>
+      {factionOpen && (
+        <FactionModal
+          current={faction}
+          lockedUntil={lockedUntil}
+          onClose={() => setFactionOpen(false)}
+          onSaved={(f) => {
+            setFaction(f);
+            setLockedUntil(new Date(Date.now() + 30 * 86400000).toISOString());
+          }}
+        />
+      )}
     </div>
   );
 }

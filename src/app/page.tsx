@@ -276,6 +276,7 @@ export default function HomePage() {
         <nav className="flex items-center gap-4" aria-label="Legal">
           <Link href="/terms" className="hover:text-zinc-300 underline-offset-4 hover:underline">Terms</Link>
           <Link href="/privacy" className="hover:text-zinc-300 underline-offset-4 hover:underline">Privacy</Link>
+          <Link href="/lore" className="hover:text-zinc-300 underline-offset-4 hover:underline">Lore</Link>
         </nav>
         <SocialLinks />
       </footer>

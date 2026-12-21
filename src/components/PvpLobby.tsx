@@ -3,6 +3,7 @@
 import { useMusic } from '@/lib/music';
 import React, { useCallback, useEffect, useState } from 'react';
 import { PvpArena } from '@/components/PvpArena';
+import { FactionBadge } from '@/components/FactionBadge';
 import type { LeaderboardRow, PvpClientState, PvpOpponent } from '@/types/pvp';
 import { ArrowLeft, Bot, Crown, Gift, Loader2, RefreshCw, Share2, Swords, Trophy } from 'lucide-react';
 
@@ -354,6 +355,7 @@ export function PvpLobby({
                       {i === 0 ? <Crown className="w-4 h-4 text-amber-300 inline" /> : i + 1}
                     </span>
                     <span className="font-mono truncate">{r.name}</span>
+                    <FactionBadge faction={r.faction} className="hidden sm:inline-flex shrink-0" />
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-black text-amber-300 tabular-nums">{r.rating}</span>
