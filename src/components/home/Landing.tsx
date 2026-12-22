@@ -92,8 +92,7 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
               <Link href="/lore" className="not-italic text-cyan-300 underline underline-offset-4 whitespace-nowrap">Read the story</Link>
             </p>
             <p className="text-zinc-300/90 text-lg max-w-md leading-relaxed">
-              A card battler on Solana. Place up to three cards, watch every lane resolve, and drain your
-              opponent&apos;s life points before round six.
+              A three-lane card battler on Solana. Win the lanes and drain your opponent&apos;s life points before round six.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

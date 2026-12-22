@@ -1614,7 +1614,7 @@ export const CARDS_DATABASE: CardData[] = [
   },
   {
     id: 'c180',
-    name: 'Terracotta Titan',
+    name: 'Terracota Titan',
     atk: 2100,
     element: 'EARTH',
     rarity: 'RARE',
@@ -1665,6 +1665,141 @@ export const CARDS_DATABASE: CardData[] = [
     rarity: 'LEGENDARY',
     image: '/cards/wraith-king.webp',
     effect: { type: 'DRAIN', value: 800, description: 'Drains 800 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c186',
+    name: 'Eclipse Sovereign',
+    atk: 2150,
+    element: 'DARK',
+    rarity: 'EPIC',
+    image: '/cards/eclipse-sovereign.webp',
+    effect: { type: 'SILENCE', value: 0, description: 'Beneath the black sun: silences the opposing card in this column, so its effect does not fire this round.' }
+  },
+  {
+    id: 'c187',
+    name: 'Prism Striker',
+    atk: 1700,
+    element: 'LIGHT',
+    rarity: 'COMMON',
+    image: '/cards/prism-striker.webp',
+    effect: { type: 'PIERCE', value: 300, description: 'A shard of living light deals +300 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c188',
+    name: 'Pearlbound Matron',
+    atk: 1750,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/pearlbound-matron.webp',
+    effect: { type: 'RALLY', value: 350, description: 'Her drifting pearls guide the tide: the cards in the lanes next to her gain +350 ATK.' }
+  },
+  {
+    id: 'c189',
+    name: 'Gale Mender',
+    atk: 1700,
+    element: 'WIND',
+    rarity: 'RARE',
+    image: '/cards/gale-mender.webp',
+    effect: { type: 'HEAL', value: 900, description: 'The wind chimes sing a healing tune: restores 900 LP to you before combat begins.' }
+  },
+  {
+    id: 'c190',
+    name: 'Quarry Crusher',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/quarry-crusher.webp',
+    effect: { type: 'REFLECT', value: 400, description: 'Its crystal shell throws force back: if the opponent wins this column, they take 400 reflected damage.' }
+  },
+  {
+    id: 'c191',
+    name: 'Rootweaver Lich',
+    atk: 1800,
+    element: 'EARTH',
+    rarity: 'RARE',
+    image: '/cards/rootweaver-lich.webp',
+    effect: { type: 'DRAIN', value: 400, description: 'Roots pull life from the soil and the foe: drains 400 LP from your opponent and adds it to yours.' }
+  },
+  {
+    id: 'c192',
+    name: 'Tectonic Sovereign',
+    atk: 2500,
+    element: 'EARTH',
+    rarity: 'LEGENDARY',
+    image: '/cards/tectonic-sovereign.webp',
+    effect: { type: 'REFLECT', value: 700, description: 'The mountain king does not break: if the opponent wins this column, they take 700 reflected damage.' }
+  },
+  {
+    id: 'c193',
+    name: 'Deepwood Empress',
+    atk: 1900,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/deepwood-empress.webp',
+    effect: { type: 'HEAL', value: 1000, description: 'Amber sap flows through the old forest: restores 1000 LP to you before combat begins.' }
+  },
+  {
+    id: 'c194',
+    name: 'Granite Foundation Wyrm',
+    atk: 2550,
+    element: 'EARTH',
+    rarity: 'LEGENDARY',
+    image: '/cards/granite-foundation-wyrm.webp',
+    effect: { type: 'PIERCE', value: 700, description: 'Its stone breath splits the ground: deals +700 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c195',
+    name: 'Vortex Anchorwright',
+    atk: 2000,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/vortex-anchorwright.webp',
+    effect: { type: 'WEAKEN', value: 600, description: 'A freshly forged anchor drags the foe down: the opposing card in this column loses 600 ATK before combat.' }
+  },
+  {
+    id: 'c196',
+    name: 'Rime Warden',
+    atk: 2000,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/rime-warden.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Frostbound armor: enters with a Shield that blocks one destruction effect or battle loss.' }
+  },
+  {
+    id: 'c197',
+    name: 'Mirrorhex Knight',
+    atk: 1900,
+    element: 'DARK',
+    rarity: 'RARE',
+    image: '/cards/mirrorhex-knight.webp',
+    effect: { type: 'REFLECT', value: 500, description: 'The cracked mirror shield bites back: if the opponent wins this column, they take 500 reflected damage.' }
+  },
+  {
+    id: 'c198',
+    name: 'Monolith Architect',
+    atk: 2000,
+    element: 'EARTH',
+    rarity: 'EPIC',
+    image: '/cards/monolith-architect.webp',
+    effect: { type: 'BOOST_ALL', value: 350, description: 'Carved obelisks empower your lines: all your cards on the board gain +350 ATK.' }
+  },
+  {
+    id: 'c199',
+    name: 'Reef Spearwarden',
+    atk: 1900,
+    element: 'WATER',
+    rarity: 'RARE',
+    image: '/cards/reef-spearwarden.webp',
+    effect: { type: 'PIERCE', value: 450, description: 'A trident thrown on the tide deals +450 bonus direct LP damage when winning a column clash.' }
+  },
+  {
+    id: 'c200',
+    name: 'Umbra Sentinel',
+    atk: 1800,
+    element: 'DARK',
+    rarity: 'COMMON',
+    image: '/cards/umbra-sentinel.webp',
+    effect: { type: 'SHIELD', value: 1, description: 'Enters with a Shield that blocks one destruction effect or battle loss.' }
   }
 ];
 

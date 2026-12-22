@@ -9,11 +9,13 @@ export const metadata: Metadata = {
     title: `The Shattered Cradle — ${SITE_NAME}`,
     description: 'Once, one Source held six elements in balance. Then it shattered.',
     type: 'article',
+    images: ['/og-image.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: `The Shattered Cradle — ${SITE_NAME}`,
     description: 'Six factions. Six shards. One clash. Choose your element.',
+    images: ['/og-image.png'],
   },
 };
 

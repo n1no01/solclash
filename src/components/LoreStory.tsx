@@ -108,11 +108,11 @@ function ShatterStage() {
           <div className="max-w-md mx-auto relative">
             <div style={{ opacity: `calc(${clamp01('calc((0.2 - var(--p)) * 12)')})` }}>
               <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">The Shattered Cradle</h1>
-              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">{STORY[0]}</p>
+              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug">One living heart of power held all six elements in perfect balance.</p>
             </div>
             <div className="absolute inset-x-0 top-0" style={{ opacity: `calc(${clamp01('calc((var(--p) - 0.62) * 10)')})` }}>
               <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">The Shattering</h2>
-              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug line-clamp-3">{STORY[1]}</p>
+              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-snug">The Source cracked, then it shattered, and its pieces fell across the world.</p>
             </div>
           </div>
         </div>
