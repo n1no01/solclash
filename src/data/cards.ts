@@ -67,11 +67,11 @@ export const CARDS_DATABASE: CardData[] = [
   {
     id: 'c08',
     name: 'Magma Vanguard',
-    atk: 2250,
+    atk: 2100,
     element: 'FIRE',
     rarity: 'RARE',
     image: '/cards/magma-vanguard.webp',
-    effect: { type: 'NONE', value: 0, description: 'Pure raw power with no special effect.' }
+    effect: { type: 'COMEBACK', value: 450, description: 'Cornered, the vanguard burns hotter: gains +450 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c09',
@@ -359,7 +359,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'FIRE',
     rarity: 'RARE',
     image: '/cards/cinder-berserker.webp',
-    effect: { type: 'SYNERGY', value: 300, description: 'Blood rage spreads through the flames: gains +300 ATK for each other FIRE card on your board.' }
+    effect: { type: 'COMEBACK', value: 500, description: 'Blood rage rises as he bleeds: gains +500 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c41',
@@ -409,11 +409,11 @@ export const CARDS_DATABASE: CardData[] = [
   {
     id: 'c46',
     name: 'Frostbite Revenant',
-    atk: 2150,
+    atk: 2000,
     element: 'WATER',
     rarity: 'RARE',
     image: '/cards/frostbite-revenant.webp',
-    effect: { type: 'NONE', value: 0, description: 'An undead warrior of the frozen north. Cold, relentless power with no tricks.' }
+    effect: { type: 'COMEBACK', value: 400, description: 'The frozen dead refuse to fall: gains +400 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c47',
@@ -539,7 +539,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'COMMON',
     image: '/cards/bloodmoon-stalker.webp',
-    effect: { type: 'PIERCE', value: 300, description: 'Hunting beneath the red moon: +300 bonus LP damage on column victory.' }
+    effect: { type: 'COMEBACK', value: 400, description: 'Hunting beneath the red moon, it grows bolder when losing: gains +400 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c61',
@@ -548,7 +548,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'DARK',
     rarity: 'EPIC',
     image: '/cards/dread-reaver.webp',
-    effect: { type: 'PIERCE', value: 500, description: 'His cursed axe cleaves through defenses: +500 bonus LP damage when winning a column clash.' }
+    effect: { type: 'COMEBACK', value: 600, description: 'His cursed axe hungers when wounded: gains +600 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c62',
@@ -1034,16 +1034,16 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'WIND',
     rarity: 'EPIC',
     image: '/cards/valhalla-valkyrie.webp',
-    effect: { type: 'PIERCE', value: 500, description: 'Her storm spear flies down the rainbow road: +500 bonus LP damage when breaking through an enemy.' }
+    effect: { type: 'COMEBACK', value: 600, description: 'The fallen answer her call: gains +600 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c116',
     name: 'Scrapyard Titan',
-    atk: 2200,
+    atk: 2050,
     element: 'EARTH',
     rarity: 'RARE',
     image: '/cards/scrapyard-titan.webp',
-    effect: { type: 'NONE', value: 0, description: 'A rusted steam-powered giant. Pure, relentless power with no tricks.' }
+    effect: { type: 'COMEBACK', value: 400, description: 'Pressure builds in the boiler: gains +400 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c117',
@@ -1565,7 +1565,7 @@ export const CARDS_DATABASE: CardData[] = [
     element: 'FIRE',
     rarity: 'EPIC',
     image: '/cards/phoenix-reborn.webp',
-    effect: { type: 'HEAL', value: 900, description: 'Restores 900 LP to you before combat begins.' }
+    effect: { type: 'COMEBACK', value: 600, description: 'Reborn from the ashes: gains +600 ATK while you have fewer life points than your opponent.' }
   },
   {
     id: 'c175',

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { BoardCard, CardData } from '@/types/game';
-import { BellOff, Crosshair, Droplet, HeartPulse, Link2, Megaphone, Shield, Skull, Sparkles, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
+import { BellOff, Crosshair, Droplet, Flame, HeartPulse, Link2, Megaphone, Shield, Skull, Sparkles, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
 import { cardImageUrl } from '@/lib/cardImage';
 
 interface CardProps {
@@ -82,6 +82,7 @@ const EFFECT_ICON: Record<string, React.ComponentType<{ className?: string }>> =
   REFLECT: Undo2,
   RALLY: Megaphone,
   SILENCE: BellOff,
+  COMEBACK: Flame,
 };
 
 const RARITY_BADGE: Record<string, string> = {

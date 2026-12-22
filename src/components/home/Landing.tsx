@@ -2,7 +2,7 @@
 
 import { useMusic } from '@/lib/music';
 import React from "react";
-import { Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets, KeyRound, Play, HelpCircle } from "lucide-react";
+import { Heart, Shield, Skull, TrendingUp, TrendingDown, Link2, Crosshair, Droplets, Flame, KeyRound, Play, HelpCircle } from "lucide-react";
 import { Card } from "@/components/Card";
 import { CardFan, pickShowcase } from "./CardFan";
 import { ElementWheel, MATCHUPS } from "./ElementWheel";
@@ -43,6 +43,7 @@ const effects = [
   { icon: Shield, name: "Reflect", text: "If this card loses its clash, the winner's owner takes extra damage." },
   { icon: TrendingUp, name: "Rally", text: "Cards in the lanes next to it gain ATK." },
   { icon: Skull, name: "Silence", text: "Cancels the effect of the card in front of it for the round." },
+  { icon: Flame, name: "Comeback", text: "Gains ATK while you have fewer life points than your opponent." },
 ];
 
 const steps = [

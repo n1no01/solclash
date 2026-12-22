@@ -117,8 +117,13 @@ export function resolveBattleRound(
     const pCard = pBoard[col];
     const aiCard = aiBoard[col];
 
+    // Comeback checks the LP as it stands right now, including heals and drains earlier in this round.
+    const pLpNow = startPlayerLp === undefined ? null : startPlayerLp + playerLpDelta;
+    const aiLpNow = startAiLp === undefined ? null : startAiLp + aiLpDelta;
+
     if (pCard && !pCard.isDestroyed) {
-      applyEffect(pCard, pBoard, aiBoard, col, true, (pDelta, aiDelta, msg) => {
+      const behind = pLpNow !== null && aiLpNow !== null && pLpNow < aiLpNow;
+      applyEffect(pCard, pBoard, aiBoard, col, true, behind, (pDelta, aiDelta, msg) => {
         playerLpDelta += pDelta;
         aiLpDelta += aiDelta;
         if (msg) addStep('effect', col, msg, pDelta, aiDelta);
@@ -126,7 +131,11 @@ export function resolveBattleRound(
     }
 
     if (aiCard && !aiCard.isDestroyed) {
-      applyEffect(aiCard, aiBoard, pBoard, col, false, (aiDelta, pDelta, msg) => {
+      // The player's effect above may have changed the LP, so read it again for the enemy card.
+      const pNow = startPlayerLp === undefined ? null : startPlayerLp + playerLpDelta;
+      const aiNow = startAiLp === undefined ? null : startAiLp + aiLpDelta;
+      const behind = pNow !== null && aiNow !== null && aiNow < pNow;
+      applyEffect(aiCard, aiBoard, pBoard, col, false, behind, (aiDelta, pDelta, msg) => {
         playerLpDelta += pDelta;
         aiLpDelta += aiDelta;
         if (msg) addStep('effect', col, msg, pDelta, aiDelta);
@@ -221,6 +230,8 @@ function applyEffect(
   enemyBoard: (BoardCard | null)[],
   col: number,
   isPlayer: boolean,
+  /** True when this card's owner has fewer life points than the opponent right now. */
+  behind: boolean,
   callback: (selfLp: number, enemyLp: number, log: string) => void
 ) {
   const prefix = isPlayer ? 'Your' : 'Enemy';
@@ -276,6 +287,14 @@ function applyEffect(
         }
       }
       if (rallied > 0) callback(0, 0, `${prefix} ${source.name} rallies ${rallied === 1 ? 'a neighbour' : 'both neighbours'} by +${source.effect.value} ATK`);
+      break;
+    }
+    case 'COMEBACK': {
+      // +value ATK while the owner has fewer life points than the opponent.
+      if (behind) {
+        source.currentAtk += source.effect.value;
+        callback(0, 0, `${prefix} ${source.name} fights back: +${source.effect.value} ATK while behind on LP`);
+      }
       break;
     }
     case 'DESTROY_OPP': {
