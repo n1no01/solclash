@@ -210,8 +210,8 @@ export default function HomePage() {
     <div className="min-h-dvh w-full bg-[#05050d] text-zinc-100 flex flex-col relative overflow-x-hidden">
       {/* Backdrop: violet and cyan glow plus three faint lanes */}
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -top-48 -left-24 w-[46rem] h-[46rem] bg-violet-600/25 rounded-full blur-3xl" />
-        <div className="absolute top-1/3 -right-48 w-[40rem] h-[40rem] bg-cyan-400/15 rounded-full blur-3xl" />
+        <div className="absolute -top-48 -left-24 w-[46rem] h-[46rem] bg-amber-600/20 rounded-full blur-3xl" />
+        <div className="absolute top-1/3 -right-48 w-[40rem] h-[40rem] bg-orange-500/10 rounded-full blur-3xl" />
         <div className="absolute inset-0 hidden md:grid grid-cols-3 max-w-6xl mx-auto px-5 opacity-60">
           {[0, 1, 2].map((i) => (
             <div key={i} className={`border-white/[0.05] ${i < 2 ? "border-r" : ""}`} />
@@ -222,7 +222,7 @@ export default function HomePage() {
 
       <nav className="relative z-20 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5" aria-label="SolClash home">
-          <span className="font-black text-lg max-[360px]:text-base tracking-[0.18em] max-[360px]:tracking-[0.06em] bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
+          <span className="font-black text-lg max-[360px]:text-base tracking-[0.18em] max-[360px]:tracking-[0.06em] bg-gradient-to-r from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">
             SOLCLASH
           </span>
           <span className="max-[430px]:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/25">
