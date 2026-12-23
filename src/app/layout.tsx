@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: ["SolClash", "Solana", "card game", "trading card game", "TCG", "PvP", "web3 game", "devnet"],
-  icons: { icon: "/solclash-icon.webp", apple: "/solclash-icon.webp" },
+  icons: { icon: "/solclash-logo.webp", apple: "/solclash-logo.webp" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,

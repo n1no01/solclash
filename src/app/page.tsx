@@ -8,6 +8,7 @@ import type { AppClient } from "@/providers/providers";
 import { BattleArena } from "@/components/BattleArena";
 import { PvpLobby } from "@/components/PvpLobby";
 import { GauntletScreen } from "@/components/GauntletScreen";
+import { StoryScreen } from "@/components/StoryScreen";
 import { GuestFlow } from "@/components/guest/GuestFlow";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
 import { DeckBuilderModal } from "@/components/DeckBuilderModal";
@@ -54,6 +55,7 @@ export default function HomePage() {
   const [guestPlay, setGuestPlay] = useState(false);
   const [enteredPvp, setEnteredPvp] = useState(false);
   const [enteredGauntlet, setEnteredGauntlet] = useState(false);
+  const [enteredStory, setEnteredStory] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -147,6 +149,19 @@ export default function HomePage() {
             setChallenge(null);
             window.history.replaceState({}, "", "/");
           }
+          void profile.refresh();
+        }}
+      />
+    );
+  }
+
+  if (enteredStory && signedIn && walletAddress) {
+    return (
+      <StoryScreen
+        walletAddress={walletAddress}
+        onChanged={() => void profile.refresh()}
+        onExit={() => {
+          setEnteredStory(false);
           void profile.refresh();
         }}
       />
@@ -247,6 +262,7 @@ export default function HomePage() {
             syncing={profile.loading}
             onRanked={() => setEnteredPvp(true)}
             onGauntlet={() => setEnteredGauntlet(true)}
+            onStory={() => setEnteredStory(true)}
             onPractice={() => setEnteredArena(true)}
             onTutorial={() => setShowTutorial(true)}
             onEditName={() => setNameOpen(true)}

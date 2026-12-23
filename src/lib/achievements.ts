@@ -4,6 +4,7 @@ import { CARDS_DATABASE } from '@/data/cards';
 import { GAUNTLET_MAX_WINS } from '@/data/gauntlet';
 import { PVP_START_LP } from '@/types/pvp';
 import type { QuestMatchEvent } from '@/data/quests';
+import { CHAPTERS, FINAL_CHAPTER, LEVEL_ORDER } from '@/data/story';
 
 const CARD_INFO = new Map(CARDS_DATABASE.map((c) => [c.id, c]));
 const ELEMENTS = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'] as const;
@@ -40,8 +41,58 @@ export async function bumpCounter(wallet: string, counter: 'packs_opened' | 'cra
   else await sql`UPDATE player_stats SET crafts = crafts + ${n} WHERE wallet_address = ${wallet}`;
 }
 
+/** Story and faction numbers. Each part is safe on its own: a missing table just counts as zero. */
+async function readStoryMetrics(wallet: string): Promise<Record<string, number>> {
+  const out: Record<string, number> = {
+    storyLevels: 0, storyStars: 0, storyThree: 0, storyChapters: 0, endingChosen: 0, endingsSeen: 0,
+    end_restore: 0, end_broken: 0, end_free: 0, faction: 0,
+  };
+  for (const c of CHAPTERS) out[`ch_${c.id}`] = 0;
+  try {
+    const known = new Set(LEVEL_ORDER.map((l) => l.id));
+    const rows = await sql`SELECT level_id, stars FROM story_progress WHERE wallet_address = ${wallet}`;
+    for (const r of rows) {
+      if (!known.has(String(r.level_id))) continue;
+      const stars = Number(r.stars);
+      if (stars > 0) out.storyLevels++;
+      out.storyStars += Math.min(3, stars);
+      if (stars >= 3) out.storyThree++;
+    }
+    const ch = await sql`SELECT chapter_id FROM story_chapters WHERE wallet_address = ${wallet}`;
+    for (const r of ch) {
+      const key = `ch_${String(r.chapter_id)}`;
+      if (key in out) {
+        out[key] = 1;
+        out.storyChapters++;
+      }
+    }
+  } catch {
+    /* Story tables not created yet */
+  }
+  try {
+    const ids = new Set((FINAL_CHAPTER?.endings ?? []).map((e) => e.id));
+    const seen = await sql`SELECT ending FROM story_ending_seen WHERE wallet_address = ${wallet}`;
+    for (const r of seen) {
+      const id = String(r.ending);
+      if (!ids.has(id)) continue;
+      out.endingsSeen++;
+      out.endingChosen = 1;
+      if (`end_${id}` in out) out[`end_${id}`] = 1;
+    }
+  } catch {
+    /* ending table not created yet */
+  }
+  try {
+    const f = await sql`SELECT faction FROM players WHERE wallet_address = ${wallet}`;
+    out.faction = f[0]?.faction ? 1 : 0;
+  } catch {
+    /* faction column not created yet */
+  }
+  return out;
+}
+
 async function readMetrics(wallet: string): Promise<Record<Metric, number>> {
-  const [pl, st, gr, cards, dk, qc, qb] = await Promise.all([
+  const [pl, st, gr, cards, dk, qc, qb, story] = await Promise.all([
     sql`SELECT wins, losses, draws, defense_wins, rating, username FROM players WHERE wallet_address = ${wallet}`,
     sql`SELECT * FROM player_stats WHERE wallet_address = ${wallet}`,
     sql`SELECT count(*) FILTER (WHERE wins >= ${GAUNTLET_MAX_WINS})::int AS clears,
@@ -52,6 +103,7 @@ async function readMetrics(wallet: string): Promise<Record<Metric, number>> {
     sql`SELECT count(*)::int AS n FROM decks WHERE wallet_address = ${wallet}`,
     sql`SELECT count(*)::int AS n FROM daily_quests WHERE wallet_address = ${wallet} AND claimed`,
     sql`SELECT count(*)::int AS n FROM quest_bonus WHERE wallet_address = ${wallet}`,
+    readStoryMetrics(wallet),
   ]);
   const p = pl[0] ?? {};
   const s = st[0] ?? {};
@@ -75,6 +127,7 @@ async function readMetrics(wallet: string): Promise<Record<Metric, number>> {
   const losses = Number(p.losses ?? 0);
   const draws = Number(p.draws ?? 0);
   return {
+    ...story,
     wins,
     played: wins + losses + draws,
     losses,
@@ -113,7 +166,7 @@ async function readMetrics(wallet: string): Promise<Record<Metric, number>> {
     el_WIND: perElement.WIND,
     el_LIGHT: perElement.LIGHT,
     el_DARK: perElement.DARK,
-  };
+  } as Record<Metric, number>;
 }
 
 export interface AchievementView {

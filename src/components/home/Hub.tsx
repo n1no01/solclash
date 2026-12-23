@@ -2,9 +2,9 @@
 
 import { useMusic } from '@/lib/music';
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Flag, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
-import { CardFan } from './CardFan';
+import { BookOpen, ChevronRight, Flag, ScrollText, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { SHARD_TOOLTIP } from '@/data/lore';
+import { CHAPTERS } from '@/data/story';
 import { FactionBadge } from '@/components/FactionBadge';
 import { FactionModal } from '@/components/FactionModal';
 import { DailyQuests } from '@/components/DailyQuests';
@@ -20,12 +20,14 @@ interface HubProps {
   overlordPacks: number;
   decks: SavedDeck[];
   activeDeckName?: string;
-  /** Cards shown in the fan. */
+  /** Not shown any more, kept so the page does not need to change. */
   showcase: CardData[];
   ownedCount: number;
   syncing: boolean;
   onRanked: () => void;
   onGauntlet: () => void;
+  /** Opens Story mode. The Story card only shows when this is given. */
+  onStory?: () => void;
   onPractice: () => void;
   onTutorial: () => void;
   onEditName: () => void;
@@ -37,6 +39,50 @@ interface HubProps {
   onProfileChanged: () => void;
 }
 
+const ALL_LEVELS = CHAPTERS.flatMap((c) => c.levels.map((l) => ({ level: l, chapter: c })));
+
+/** Where the player stands in Story, from the stars they have: the first level not won yet. */
+function storyStatus(progress: Record<string, { stars: number }> | null) {
+  if (!progress) return null;
+  const won = ALL_LEVELS.filter((x) => (progress[x.level.id]?.stars ?? 0) > 0).length;
+  const next = ALL_LEVELS.find((x) => (progress[x.level.id]?.stars ?? 0) === 0) ?? null;
+  return { won, total: ALL_LEVELS.length, next };
+}
+
+/** One way to play. Bigger when it is the one to pick now. */
+function ModeCard({
+  icon: Icon,
+  title,
+  line,
+  onClick,
+  className = '',
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  line: string;
+  onClick: () => void;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`group relative overflow-hidden text-left rounded-2xl border px-4 py-4 sm:px-5 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${className}`}
+    >
+      {children}
+      <span className="relative flex items-center gap-3">
+        <Icon className="w-6 h-6 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-black text-base leading-tight">{title}</span>
+          <span className="block text-xs opacity-80 mt-0.5">{line}</span>
+        </span>
+        <ChevronRight className="w-5 h-5 shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </span>
+    </button>
+  );
+}
+
 /** What a signed-in player sees: play on the left, daily progress and collection tools on the right. */
 export function Hub(p: HubProps) {
   useMusic('menu');
@@ -45,6 +91,7 @@ export function Hub(p: HubProps) {
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const [factionLoaded, setFactionLoaded] = useState(false);
   const [factionOpen, setFactionOpen] = useState(false);
+  const [storyProgress, setStoryProgress] = useState<Record<string, { stars: number }> | null>(null);
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -77,6 +124,27 @@ export function Hub(p: HubProps) {
       cancelled = true;
     };
   }, []);
+  // Story progress, only to say what the Story card should offer.
+  useEffect(() => {
+    if (!p.onStory) return;
+    let cancelled = false;
+    const load = async () => {
+      await Promise.resolve();
+      try {
+        const res = await fetch('/api/story', { cache: 'no-store' });
+        if (!res.ok || cancelled) return;
+        const d = await res.json();
+        if (!cancelled && d.progress) setStoryProgress(d.progress);
+      } catch {
+        /* the card falls back to a plain label */
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [p.onStory]);
+
   const packs = p.freePacks + p.overlordPacks;
   const tiles = [
     { icon: Layers, tint: 'text-violet-300', title: 'Decks', meta: `${p.decks.length}/5 saved`, onClick: p.onDecks, badge: 0 },
@@ -84,6 +152,18 @@ export function Hub(p: HubProps) {
     { icon: Package, tint: 'text-cyan-300', title: 'Booster packs', meta: 'Buy with SOL', onClick: p.onPacks, badge: 0 },
     { icon: Gift, tint: 'text-amber-300', title: 'Free packs', meta: packs > 0 ? `${packs} ready to open` : 'Win ranked matches', onClick: p.onFreePacks, badge: packs },
   ];
+
+  const story = storyStatus(storyProgress);
+  const storyLine = !story
+    ? 'Solo campaign across six realms'
+    : story.won === 0
+      ? `Begin in ${CHAPTERS[0].name}`
+      : story.next
+        ? `Continue: ${story.next.chapter.name}, level ${story.next.chapter.levels.indexOf(story.next.level) + 1}`
+        : 'Complete. Replay any level for stars';
+  const storyTitle = story && story.won === 0 ? 'Start the Story' : 'Story';
+  // New players start with the Story. Once they have cleared the first chapter, ranked comes first.
+  const veteran = (story?.won ?? 0) >= 8;
 
   return (
     <div className="grid lg:grid-cols-12 gap-5 pt-2">
@@ -123,41 +203,62 @@ export function Hub(p: HubProps) {
           </div>
         </div>
 
-        <CardFan cards={p.showcase} />
-
-        <div className="relative z-10 mt-2 flex flex-wrap items-center gap-3">
-          <button
+        <div className="relative z-10 mt-5 flex flex-col gap-3">
+          {p.onStory && (
+            <ModeCard
+              icon={ScrollText}
+              title={storyTitle}
+              line={storyLine}
+              onClick={p.onStory}
+              className={`${veteran ? 'order-2' : 'order-1'} border-orange-300/40 text-orange-50 min-h-[9.5rem] sm:min-h-[11rem] flex items-end hover:border-orange-200/70 shadow-[0_0_40px_rgba(251,146,60,0.18)]`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/story-map.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-85" />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
+              {story && (
+                <span className="absolute top-3 right-3 rounded-full bg-black/60 backdrop-blur border border-white/15 px-2.5 py-1 text-[11px] font-bold tabular-nums text-orange-100">
+                  {story.won}/{story.total} levels
+                </span>
+              )}
+            </ModeCard>
+          )}
+          <ModeCard
+            icon={Trophy}
+            title="Ranked PvP"
+            line="Climb the ladder against real players"
             onClick={p.onRanked}
-            className="group flex items-center gap-2.5 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 font-black px-7 py-4 rounded-2xl text-base transition cursor-pointer shadow-[0_0_44px_rgba(139,92,246,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          >
-            <Trophy className="w-5 h-5" />
-            Ranked PvP
-          </button>
-          <button
-            onClick={p.onGauntlet}
-            className="flex items-center gap-2 bg-fuchsia-400/10 hover:bg-fuchsia-400/20 border border-fuchsia-300/30 text-fuchsia-100 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          >
-            <Flag className="w-4 h-4" />
-            Gauntlet
-          </button>
-          <button
-            onClick={p.onPractice}
-            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          >
-            <Play className="w-4 h-4" />
-            Practice arena
-          </button>
+            className={`${veteran ? 'order-1' : 'order-2'} border-transparent bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 shadow-[0_0_44px_rgba(139,92,246,0.4)]`}
+          />
+          <div className="order-3 grid sm:grid-cols-2 gap-3">
+            <ModeCard
+              icon={Flag}
+              title="Gauntlet"
+              line="Beat a chain of decks in one run"
+              onClick={p.onGauntlet}
+              className="bg-fuchsia-400/10 hover:bg-fuchsia-400/20 border-fuchsia-300/30 text-fuchsia-100"
+            />
+            <ModeCard
+              icon={Play}
+              title="Practice arena"
+              line="Test a deck against the bot"
+              onClick={p.onPractice}
+              className="bg-white/5 hover:bg-white/10 border-white/15 text-zinc-100"
+            />
+          </div>
+        </div>
+
+        <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-zinc-400" aria-live="polite">
+            {p.syncing ? 'Syncing your collection…' : `Active deck: ${p.activeDeckName ?? 'Starter Deck'}`}
+          </p>
           <button
             onClick={p.onTutorial}
-            className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline px-2 py-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
           >
             <HelpCircle className="w-4 h-4" />
             How to play
           </button>
         </div>
-        <p className="relative z-10 mt-3 text-xs text-zinc-400" aria-live="polite">
-          {p.syncing ? 'Syncing your collection…' : `Active deck: ${p.activeDeckName ?? 'Starter Deck'}`}
-        </p>
       </section>
 
       {/* Daily progress and collection tools */}

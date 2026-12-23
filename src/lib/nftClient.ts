@@ -62,16 +62,26 @@ const roleOf = (k: { isSigner: boolean; isWritable: boolean }) =>
     ? k.isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER
     : k.isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 
-const toKitInstruction = (ix: WireInstruction, signer: Source): Instruction =>
-  ({
+const toKitInstruction = (ix: WireInstruction, signer: Source): Instruction => {
+  // Merge duplicate accounts (payer and authority are the same wallet).
+  const merged = new Map<string, { isSigner: boolean; isWritable: boolean }>();
+  for (const k of ix.keys) {
+    const prev = merged.get(k.pubkey);
+    merged.set(k.pubkey, {
+      isSigner: (prev?.isSigner ?? false) || k.isSigner,
+      isWritable: (prev?.isWritable ?? false) || k.isWritable,
+    });
+  }
+  return {
     programAddress: address(ix.programId),
-    accounts: ix.keys.map((k) => ({
-      address: address(k.pubkey),
+    accounts: [...merged].map(([pubkey, k]) => ({
+      address: address(pubkey),
       role: roleOf(k),
       ...(k.isSigner ? { signer } : {}),
     })),
     data: Uint8Array.from(atob(ix.data), (c) => c.charCodeAt(0)),
-  }) as unknown as Instruction;
+  } as unknown as Instruction;
+};
 
 export interface ImportResult {
   cardId: string;

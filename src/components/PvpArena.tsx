@@ -428,7 +428,29 @@ export function PvpArena({
               Final: You <span className="text-emerald-400 font-bold">{final.attackerLp} LP</span> · Defender{' '}
               <span className="text-rose-400 font-bold">{final.defenderLp} LP</span>
             </p>
-            {final.gauntlet ? (
+            {final.story ? (
+              <div className="text-sm space-y-3">
+                {final.result === 'win' ? (
+                  <>
+                    <p className="flex justify-center gap-1 text-3xl text-amber-300" aria-label={`${final.story.stars} of 3 stars`}>
+                      {[0, 1, 2].map((i) => (
+                        <span key={i} className={i < final.story!.stars ? '' : 'text-white/15'}>★</span>
+                      ))}
+                    </p>
+                    {final.story.after.map((line, i) => (
+                      <p key={i} className="text-zinc-300 leading-relaxed">{line}</p>
+                    ))}
+                    {(final.story.shards > 0 || final.story.pack > 0) && (
+                      <p className="font-bold text-amber-200 bg-amber-300/10 border border-amber-300/30 rounded-xl px-4 py-2">
+                        Reward: {final.story.shards} shards{final.story.pack > 0 ? ' and a free pack' : ''}.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-zinc-400">Try a different deck or a different order of lanes, then fight again. Nothing was lost.</p>
+                )}
+              </div>
+            ) : final.gauntlet ? (
               <div className="text-sm space-y-2">
                 <p>
                   Wins <span className="font-black text-emerald-300">{final.gauntlet.wins}/{final.gauntlet.maxWins}</span>
@@ -459,7 +481,7 @@ export function PvpArena({
               onClick={onExit}
               className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-zinc-950 font-black py-3 rounded-xl transition cursor-pointer"
             >
-              {final.gauntlet ? (final.gauntlet.over ? 'See the rewards' : 'Continue') : 'Back to PvP lobby'}
+              {final.story ? 'Continue' : final.gauntlet ? (final.gauntlet.over ? 'See the rewards' : 'Continue') : 'Back to PvP lobby'}
             </button>
           </div>
         </div>

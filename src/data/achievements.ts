@@ -7,6 +7,7 @@
  * Never change an existing id: collected achievements are remembered by id.
  */
 import { CARDS_DATABASE } from '@/data/cards';
+import { CHAPTERS, LEVEL_ORDER } from '@/data/story';
 
 export type ElementMetric = 'el_FIRE' | 'el_WATER' | 'el_EARTH' | 'el_WIND' | 'el_LIGHT' | 'el_DARK';
 
@@ -43,11 +44,22 @@ export type Metric =
   | 'bonusDays' // days with all three daily quests finished
   | 'decks' // decks saved
   | 'named' // 1 once a username is set
+  | 'faction' // 1 once a faction is picked
+  | 'storyLevels' // Story levels won at least once
+  | 'storyStars' // Story stars earned in total
+  | 'storyThree' // Story levels finished with 3 stars
+  | 'storyChapters' // Story chapters finished
+  | 'endingChosen' // 1 once an ending is chosen
+  | 'endingsSeen' // different endings chosen so far
+  | 'end_restore' // 1 once that ending was chosen
+  | 'end_broken'
+  | 'end_free'
+  | `ch_${string}` // 1 once that Story chapter is finished
   | ElementMetric;
 
-export type AchievementGroup = 'Battle' | 'Ranked' | 'Gauntlet' | 'Collection' | 'Elements' | 'Packs and crafting' | 'Daily and profile';
+export type AchievementGroup = 'Story' | 'Battle' | 'Ranked' | 'Gauntlet' | 'Collection' | 'Elements' | 'Packs and crafting' | 'Daily and profile';
 
-export const GROUP_ORDER: AchievementGroup[] = ['Battle', 'Ranked', 'Gauntlet', 'Collection', 'Elements', 'Packs and crafting', 'Daily and profile'];
+export const GROUP_ORDER: AchievementGroup[] = ['Story', 'Battle', 'Ranked', 'Gauntlet', 'Collection', 'Elements', 'Packs and crafting', 'Daily and profile'];
 
 export type Tier = 'bronze' | 'silver' | 'gold' | 'diamond';
 
@@ -85,7 +97,46 @@ const FLAVOUR: Record<string, [title: string, icon: IconKey]> = {
   WIND: ['Stormrider', 'zap'], LIGHT: ['Dawnbringer', 'star'], DARK: ['Nightweaver', 'skull'],
 };
 
+const STORY_LEVELS = LEVEL_ORDER.length;
+const STORY_STARS = STORY_LEVELS * 3;
+const STORY_CHAPTERS = CHAPTERS.length;
+const CHAPTER_ICON: Record<string, IconKey> = { FIRE: 'flame', WATER: 'sparkles', EARTH: 'shield', WIND: 'zap', LIGHT: 'star', DARK: 'skull' };
+/** One goal per Story chapter, made from the chapter list. */
+const CHAPTER_ROWS: Row[] = CHAPTERS.map((c): Row => [
+  `story_ch_${c.id}`, 'Story', c.endings ? 'diamond' : 'gold', c.endings ? 'crown' : CHAPTER_ICON[c.element] ?? 'flag',
+  c.name, `Finish chapter ${c.number}, ${c.name}.`, `ch_${c.id}` as Metric, 1, c.endings ? 150 : 60, c.endings ? 1 : 0,
+]);
+
 const ROWS: Row[] = [
+  // ---- Story (the goals follow the number of levels and chapters, so they grow with the Story)
+  ['story_l1', 'Story', 'bronze', 'flag', 'First steps', 'Win your first Story level.', 'storyLevels', 1, 10],
+  ['story_l5', 'Story', 'bronze', 'flag', 'On the road', 'Win 5 Story levels.', 'storyLevels', 5, 10],
+  ['story_l15', 'Story', 'silver', 'flag', 'Wayfarer', 'Win 15 Story levels.', 'storyLevels', 15, 25],
+  ['story_l25', 'Story', 'silver', 'flag', 'Cartographer', 'Win 25 Story levels.', 'storyLevels', 25, 25],
+  ['story_l35', 'Story', 'gold', 'flag', 'Trailblazer', 'Win 35 Story levels.', 'storyLevels', 35, 60],
+  ['story_l45', 'Story', 'gold', 'flag', 'Realm walker', 'Win 45 Story levels.', 'storyLevels', 45, 60],
+  ['story_all', 'Story', 'diamond', 'crown', 'The whole road', 'Win every Story level.', 'storyLevels', STORY_LEVELS, 150, 1],
+  ['story_s10', 'Story', 'bronze', 'star', 'Stargazer', 'Earn 10 stars in the Story.', 'storyStars', 10, 10],
+  ['story_s30', 'Story', 'silver', 'star', 'Constellation', 'Earn 30 stars in the Story.', 'storyStars', 30, 25],
+  ['story_s60', 'Story', 'silver', 'star', 'Night sky', 'Earn 60 stars in the Story.', 'storyStars', 60, 25],
+  ['story_s100', 'Story', 'gold', 'star', 'Starlit', 'Earn 100 stars in the Story.', 'storyStars', 100, 60],
+  ['story_s140', 'Story', 'gold', 'star', 'Radiant', 'Earn 140 stars in the Story.', 'storyStars', 140, 60],
+  ['story_smax', 'Story', 'diamond', 'star', 'Every star', 'Earn every star in the Story.', 'storyStars', STORY_STARS, 150, 1],
+  ['story_t1', 'Story', 'silver', 'medal', 'Textbook win', 'Finish a Story level with 3 stars.', 'storyThree', 1, 25],
+  ['story_t10', 'Story', 'silver', 'medal', 'Clean sweep', 'Finish 10 Story levels with 3 stars.', 'storyThree', 10, 25],
+  ['story_t25', 'Story', 'gold', 'medal', 'Master tactician', 'Finish 25 Story levels with 3 stars.', 'storyThree', 25, 60],
+  ['story_t40', 'Story', 'gold', 'medal', 'Flawless general', 'Finish 40 Story levels with 3 stars.', 'storyThree', 40, 60],
+  ['story_tmax', 'Story', 'diamond', 'award', 'Perfect campaign', 'Finish every Story level with 3 stars.', 'storyThree', STORY_LEVELS, 150, 1],
+  ['story_c3', 'Story', 'silver', 'book', 'Lorekeeper', 'Finish 3 Story chapters.', 'storyChapters', 3, 25],
+  ['story_c5', 'Story', 'gold', 'book', 'Chronicler', 'Finish 5 Story chapters.', 'storyChapters', 5, 60],
+  ['story_call', 'Story', 'diamond', 'book', 'Keeper of the tale', 'Finish every Story chapter.', 'storyChapters', STORY_CHAPTERS, 150, 1],
+  ...CHAPTER_ROWS,
+  ['ending_any', 'Story', 'silver', 'scale', 'Decision made', 'Choose an ending for the Story.', 'endingChosen', 1, 25],
+  ['ending_restore', 'Story', 'gold', 'shield', 'Keeper of the Whole', 'Choose to restore the Source.', 'end_restore', 1, 60, 0, true],
+  ['ending_broken', 'Story', 'gold', 'skull', 'Warden of the Shards', 'Choose to leave the Source broken.', 'end_broken', 1, 60, 0, true],
+  ['ending_free', 'Story', 'gold', 'sparkles', 'Liberator of the Source', 'Choose to free the Source.', 'end_free', 1, 60, 0, true],
+  ['ending_all', 'Story', 'diamond', 'crown', 'Every road', 'Choose all three endings, one after another.', 'endingsSeen', 3, 150, 1, true],
+
   // ---- Battle
   ['first_win', 'Battle', 'bronze', 'swords', 'First blood', 'Win a ranked match.', 'wins', 1, 10],
   ['wins_5', 'Battle', 'bronze', 'swords', 'Warming up', 'Win 5 ranked matches.', 'wins', 5, 10],
@@ -189,6 +240,7 @@ const ROWS: Row[] = [
 
   // ---- Daily and profile
   ['named', 'Daily and profile', 'bronze', 'user', 'Making a name', 'Choose a username.', 'named', 1, 10],
+  ['faction_1', 'Daily and profile', 'bronze', 'flag', 'Pledged', 'Choose a faction.', 'faction', 1, 10],
   ['deck_1', 'Daily and profile', 'bronze', 'layers', 'Deckbuilder', 'Save a deck.', 'decks', 1, 10],
   ['deck_3', 'Daily and profile', 'silver', 'layers', 'Strategist', 'Save 3 decks.', 'decks', 3, 25],
   ['deck_5', 'Daily and profile', 'gold', 'layers', 'Tinkerer', 'Save 5 decks.', 'decks', 5, 60],

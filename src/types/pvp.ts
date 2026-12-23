@@ -19,6 +19,23 @@ export interface GauntletSummary {
   pack: number;
 }
 
+/** Result of a Story fight, sent with the final state. */
+export interface StorySummary {
+  levelId: string;
+  levelName: string;
+  /** Stars earned in this fight (0 on a loss). */
+  stars: number;
+  firstClear: boolean;
+  shards: number;
+  pack: number;
+  /** Card id of the chapter reward, only when this win finished the chapter. */
+  chapterCard?: string;
+  /** Lines shown after a win. */
+  after: string[];
+  /** Id of the next level, when there is one. */
+  nextLevelId?: string;
+}
+
 export interface PvpClientState {
   matchId: number;
   round: number;
@@ -37,6 +54,8 @@ export interface PvpClientState {
   freePackEarned?: boolean;
   /** Present in Gauntlet fights. */
   gauntlet?: GauntletSummary;
+  /** Present in Story fights, filled when the fight is over. */
+  story?: StorySummary;
 }
 
 export interface PvpOpponent {

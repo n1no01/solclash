@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award, BookOpen, CalendarCheck, Check, CheckCheck, Crown, Flag, Flame, Gem, Hammer, HeartPulse, Layers, Lock, Medal,
-  Package, Palette, Scale, ShieldCheck, Skull, Sparkles, Star, Swords, Target, TrendingUp, Trophy, UserRound, Users, X, Zap,
+  Package, Palette, Scale, ScrollText, ShieldCheck, Skull, Sparkles, Star, Swords, Target, TrendingUp, Trophy, UserRound, Users, X, Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { sfx } from '@/lib/sound';
@@ -41,9 +41,9 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const GROUP_ICON: Record<string, LucideIcon> = {
-  Battle: Swords, Ranked: Trophy, Gauntlet: Flag, Collection: BookOpen, Elements: Palette, 'Packs and crafting': Hammer, 'Daily and profile': CalendarCheck,
+  Story: ScrollText, Battle: Swords, Ranked: Trophy, Gauntlet: Flag, Collection: BookOpen, Elements: Palette, 'Packs and crafting': Hammer, 'Daily and profile': CalendarCheck,
 };
-const GROUP_ORDER = ['Battle', 'Ranked', 'Gauntlet', 'Collection', 'Elements', 'Packs and crafting', 'Daily and profile'];
+const GROUP_ORDER = ['Story', 'Battle', 'Ranked', 'Gauntlet', 'Collection', 'Elements', 'Packs and crafting', 'Daily and profile'];
 
 /** Medal colours per tier: [light, base, dark, glow]. */
 const TIER: Record<Tier, { a: string; b: string; c: string; glow: string; label: string }> = {
