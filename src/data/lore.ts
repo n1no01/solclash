@@ -33,5 +33,5 @@ export const STORY: string[] = [
   'The world did not end. It split. Wherever a shard landed, the land took on its nature: embers drifting over the Cinderlands, black tides in the Hollow Deep, floating stone in the Skyreach.',
   'Anyone who holds a shard long enough can bind with it. A bound shard answers with cards: creatures, relics and spirits of its element, summoned into three lanes to fight for their keeper.',
   'Six factions now fight over the pieces. Some want to heal the Source, some want to rule through it, and some want it to stay broken.',
-  'You are a new keeper. Choose the element you swear to — a bond held for thirty days before the shards allow you to turn. Your first pieces are small, but they grow when you win, and every duel decides who shapes what comes after the Shattering.',
+  'Choose the element you swear to — a bond held for thirty days before the shards allow you to turn. Your first pieces are small, but they grow when you win, and every duel decides who shapes what comes after the Shattering.',
 ];

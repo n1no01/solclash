@@ -356,6 +356,7 @@ export function PvpLobby({
                     </span>
                     <span className="font-mono truncate">{r.name}</span>
                     <FactionBadge faction={r.faction} className="hidden sm:inline-flex shrink-0" />
+                    {r.title && <span className="hidden md:inline truncate text-[11px] font-bold text-amber-300/80">{r.title}</span>}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-black text-amber-300 tabular-nums">{r.rating}</span>

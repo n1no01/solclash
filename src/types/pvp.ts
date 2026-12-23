@@ -30,6 +30,8 @@ export interface StorySummary {
   pack: number;
   /** Card id of the chapter reward, only when this win finished the chapter. */
   chapterCard?: string;
+  /** Set when the player already owned the maximum copies: the card was paid as this many shards instead. */
+  chapterCardShards?: number;
   /** Lines shown after a win. */
   after: string[];
   /** Id of the next level, when there is one. */
@@ -74,6 +76,8 @@ export interface LeaderboardRow {
   name: string;
   /** Faction key (an element name), or null. */
   faction?: string | null;
+  /** Title from the Story ending the player chose, or null. */
+  title?: string | null;
   rating: number;
   wins: number;
   losses: number;

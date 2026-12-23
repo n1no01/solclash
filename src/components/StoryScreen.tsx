@@ -134,11 +134,11 @@ export function StoryScreen({
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState<PvpClientState | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [reading, setReading] = useState<{ chapter: StoryChapter; kind: 'intro' | 'outro'; card?: string } | null>(null);
-  const outroFor = useRef<{ chapterId: string; card: string } | null>(null);
+  const [reading, setReading] = useState<{ chapter: StoryChapter; kind: 'intro' | 'outro'; card?: string; cardShards?: number } | null>(null);
+  const outroFor = useRef<{ chapterId: string; card: string; shards?: number } | null>(null);
   /** Set when a win of the last level should open the ending choice. */
-  const finaleNext = useRef<{ card?: string } | null>(null);
-  const [finale, setFinale] = useState<{ card?: string; step: 'choose' | 'epilogue' } | null>(null);
+  const finaleNext = useRef<{ card?: string; shards?: number } | null>(null);
+  const [finale, setFinale] = useState<{ card?: string; shards?: number; step: 'choose' | 'epilogue' } | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
   const centered = useRef(false);
@@ -236,10 +236,10 @@ export function StoryScreen({
             onChanged();
             const lastLevel = FINAL_CHAPTER?.levels[FINAL_CHAPTER.levels.length - 1];
             if (lastLevel && m.story.levelId === lastLevel.id && m.story.stars > 0) {
-              finaleNext.current = { card: m.story.chapterCard };
+              finaleNext.current = { card: m.story.chapterCard, shards: m.story.chapterCardShards };
             } else if (m.story.chapterCard) {
               const found = levelById(m.story.levelId);
-              if (found) outroFor.current = { chapterId: found.chapter.id, card: m.story.chapterCard };
+              if (found) outroFor.current = { chapterId: found.chapter.id, card: m.story.chapterCard, shards: m.story.chapterCardShards };
             }
           }
         }}
@@ -251,13 +251,13 @@ export function StoryScreen({
           finaleNext.current = null;
           if (fin) {
             setPick(null);
-            setFinale({ card: fin.card, step: 'choose' });
+            setFinale({ card: fin.card, shards: fin.shards, step: 'choose' });
             return;
           }
           const o = outroFor.current;
           outroFor.current = null;
           const chapter = o && CHAPTERS.find((c) => c.id === o.chapterId);
-          if (o && chapter) setReading({ chapter, kind: 'outro', card: o.card });
+          if (o && chapter) setReading({ chapter, kind: 'outro', card: o.card, cardShards: o.shards });
         }}
       />
     );
@@ -458,6 +458,10 @@ export function StoryScreen({
           <ArrowLeft className="w-3.5 h-3.5" />
           Home
         </button>
+        <h1 className="text-xl sm:text-3xl font-black tracking-tight flex items-center gap-2 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">
+          <ScrollText className="w-5 h-5 sm:w-6 sm:h-6 text-orange-300" />
+          Story
+        </h1>
         <span className="text-xs text-zinc-200 tabular-nums rounded-lg bg-black/50 backdrop-blur border border-white/15 px-3 py-2" aria-label={`${totalStars} of ${maxStars} stars`}>
           <Star className="inline w-3.5 h-3.5 text-amber-300 fill-amber-300 -mt-0.5 mr-1" />
           {totalStars}/{maxStars}
@@ -583,7 +587,7 @@ export function StoryScreen({
               <div>
                 <p className="text-xs text-amber-200/80">Chapter reward</p>
                 <p className="font-black text-amber-200">{cardOf(reading.card)!.name}</p>
-                <p className="text-xs text-zinc-400">Added to your collection.</p>
+                <p className="text-xs text-zinc-400">{reading.cardShards ? `You already own the most copies, so it was paid as ${reading.cardShards} shards.` : 'Added to your collection.'}</p>
               </div>
             </div>
           )}
@@ -644,7 +648,7 @@ export function StoryScreen({
                   <div>
                     <p className="text-xs text-amber-200/80">Chapter reward</p>
                     <p className="font-black text-amber-200">{cardOf(finale.card)!.name}</p>
-                    <p className="text-xs text-zinc-400">Added to your collection.</p>
+                    <p className="text-xs text-zinc-400">{finale.shards ? `You already own the most copies, so it was paid as ${finale.shards} shards.` : 'Added to your collection.'}</p>
                   </div>
                 </div>
               )}

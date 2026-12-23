@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { CARDS_DATABASE } from '@/data/cards';
 import { FACTIONS, LORE_TAGLINE, STORY } from '@/data/lore';
+import { CHAPTERS } from '@/data/story';
 import { ELEMENT_COLOR } from '@/lib/elements';
 import type { CardData } from '@/types/game';
 
@@ -303,6 +304,53 @@ export function LoreStory() {
         })}
       </section>
 
+      {/* The world */}
+      <section id="world" className="scroll-mt-12 px-4 sm:px-6 py-20 sm:py-28" aria-labelledby="world-title">
+        <Reveal className="max-w-2xl mx-auto text-center">
+          <h2 id="world-title" className="text-3xl sm:text-5xl font-black text-white tracking-tight">The world the Cradle left behind</h2>
+          <p className="mt-5 text-lg text-zinc-300 leading-relaxed">
+            Six realms grew around the places where the shards fell. At the heart of the map is the Cradle, where it all broke. You can walk this road yourself in Story mode.
+          </p>
+        </Reveal>
+        <Reveal className="mt-12 max-w-6xl mx-auto" delay={120}>
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 shadow-[0_0_80px_rgba(0,0,0,0.6)]">
+            {(['wide', 'tall'] as const).map((kind) => (
+              <div key={kind} className={kind === 'wide' ? 'hidden md:block relative' : 'md:hidden relative'}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={kind === 'wide' ? '/story-map.webp' : '/story-map-tall.webp'}
+                  alt="A fantasy map of the six realms around the Cradle"
+                  loading="lazy"
+                  className="block w-full h-auto"
+                />
+                {CHAPTERS.map((c) => {
+                  const pos = kind === 'wide' ? c.tag : c.tagTall;
+                  const el = c.element;
+                  const final = !!c.endings;
+                  return (
+                    <span
+                      key={c.id}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-black/65 backdrop-blur-sm px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white"
+                      style={{ left: `${Math.min(Math.max(pos.x, 15), 85)}%`, top: `${pos.y}%`, borderColor: `${ELEMENT_COLOR[el]}aa` }}
+                    >
+                      {final ? 'The Cradle' : c.faction}
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </Reveal>
+        <Reveal className="mt-10 text-center" delay={180}>
+          <Link
+            href="/"
+            className="inline-flex items-center rounded-2xl border border-amber-300/40 bg-amber-300/10 hover:bg-amber-300/20 text-amber-100 font-bold px-6 py-3 transition"
+          >
+            Walk the map in Story mode
+          </Link>
+        </Reveal>
+      </section>
+
       {/* Ending CTA */}
       <section className="min-h-[80dvh] flex flex-col items-center justify-center text-center px-6 py-24">
         <Reveal className="max-w-xl">
@@ -311,7 +359,7 @@ export function LoreStory() {
           <p className="mt-4 text-sm text-zinc-500">{LORE_TAGLINE}</p>
           <Link
             href="/"
-            className="mt-10 inline-flex items-center rounded-2xl bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 text-zinc-950 font-black px-8 py-4 hover:brightness-110 transition shadow-[0_0_44px_rgba(139,92,246,0.45)]"
+            className="mt-10 inline-flex items-center rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 text-zinc-950 font-black px-8 py-4 hover:brightness-110 transition shadow-[0_0_44px_rgba(245,158,11,0.42)]"
           >
             Claim your shard
           </Link>

@@ -4,7 +4,7 @@ import { useMusic } from '@/lib/music';
 import React, { useEffect, useState } from 'react';
 import { BookOpen, ChevronRight, Flag, ScrollText, Gift, HelpCircle, Layers, Package, Pencil, Play, Sparkles, Trophy, UserPlus } from 'lucide-react';
 import { SHARD_TOOLTIP } from '@/data/lore';
-import { CHAPTERS } from '@/data/story';
+import { CHAPTERS, FINAL_CHAPTER } from '@/data/story';
 import { FactionBadge } from '@/components/FactionBadge';
 import { FactionModal } from '@/components/FactionModal';
 import { DailyQuests } from '@/components/DailyQuests';
@@ -68,7 +68,7 @@ function ModeCard({
   return (
     <button
       onClick={onClick}
-      className={`group relative overflow-hidden text-left rounded-2xl border px-4 py-4 sm:px-5 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${className}`}
+      className={`group relative overflow-hidden text-left rounded-2xl border px-4 py-4 sm:px-5 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${className}`}
     >
       {children}
       <span className="relative flex items-center gap-3">
@@ -92,6 +92,9 @@ export function Hub(p: HubProps) {
   const [factionLoaded, setFactionLoaded] = useState(false);
   const [factionOpen, setFactionOpen] = useState(false);
   const [storyProgress, setStoryProgress] = useState<Record<string, { stars: number }> | null>(null);
+  const [endingId, setEndingId] = useState<string | null>(null);
+  // The order of the cards depends on Story progress, so they wait for it instead of jumping later.
+  const [storyLoaded, setStoryLoaded] = useState(!p.onStory);
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -134,9 +137,13 @@ export function Hub(p: HubProps) {
         const res = await fetch('/api/story', { cache: 'no-store' });
         if (!res.ok || cancelled) return;
         const d = await res.json();
-        if (!cancelled && d.progress) setStoryProgress(d.progress);
+        if (cancelled) return;
+        if (d.progress) setStoryProgress(d.progress);
+        setEndingId(d.ending ?? null);
       } catch {
-        /* the card falls back to a plain label */
+        /* the cards fall back to the new-player order */
+      } finally {
+        if (!cancelled) setStoryLoaded(true);
       }
     };
     void load();
@@ -145,11 +152,12 @@ export function Hub(p: HubProps) {
     };
   }, [p.onStory]);
 
+  const endingTitle = FINAL_CHAPTER?.endings?.find((e) => e.id === endingId)?.title ?? null;
   const packs = p.freePacks + p.overlordPacks;
   const tiles = [
     { icon: Layers, tint: 'text-violet-300', title: 'Decks', meta: `${p.decks.length}/5 saved`, onClick: p.onDecks, badge: 0 },
     { icon: BookOpen, tint: 'text-fuchsia-300', title: 'Collection', meta: `${p.ownedCount}/${CARDS_DATABASE.length} cards`, onClick: p.onCollection, badge: 0 },
-    { icon: Package, tint: 'text-cyan-300', title: 'Booster packs', meta: 'Buy with SOL', onClick: p.onPacks, badge: 0 },
+    { icon: Package, tint: 'text-amber-300', title: 'Booster packs', meta: 'Buy with SOL', onClick: p.onPacks, badge: 0 },
     { icon: Gift, tint: 'text-amber-300', title: 'Free packs', meta: packs > 0 ? `${packs} ready to open` : 'Win ranked matches', onClick: p.onFreePacks, badge: packs },
   ];
 
@@ -174,16 +182,18 @@ export function Hub(p: HubProps) {
             <p className="text-xs text-zinc-400">Welcome back</p>
             <button
               onClick={p.onEditName}
-              className="flex items-center gap-2 text-2xl sm:text-3xl font-black tracking-tight hover:text-violet-200 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300 rounded max-w-full"
+              className="flex items-center gap-2 text-2xl sm:text-3xl font-black tracking-tight hover:text-amber-200 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300 rounded max-w-full"
               aria-label={p.username ? `Playing as ${p.username}. Change name` : 'Choose a name'}
             >
               <span className="truncate">{p.username ?? 'Choose a name'}</span>
               <Pencil className="w-4 h-4 shrink-0 text-zinc-400" />
             </button>
+            {(factionLoaded || endingTitle) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {factionLoaded && (
               <button
                 onClick={() => setFactionOpen(true)}
-                className="mt-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300 rounded-full"
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300 rounded-full"
                 aria-label={faction ? 'Change faction' : 'Choose a faction'}
               >
                 {faction ? (
@@ -195,6 +205,13 @@ export function Hub(p: HubProps) {
                 )}
               </button>
             )}
+            {endingTitle && (
+              <span className="inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-200" title="Your Story ending">
+                {endingTitle}
+              </span>
+            )}
+              </div>
+            )}
           </div>
           <div className="shrink-0 flex items-center gap-1.5 rounded-xl bg-amber-300/10 border border-amber-300/30 px-3 py-2 text-amber-200" title={SHARD_TOOLTIP}>
             <Sparkles className="w-4 h-4" />
@@ -203,7 +220,7 @@ export function Hub(p: HubProps) {
           </div>
         </div>
 
-        <div className="relative z-10 mt-5 flex flex-col gap-3">
+        <div className={`relative z-10 mt-5 flex flex-col gap-3 transition-opacity duration-300 ${storyLoaded ? 'opacity-100' : 'opacity-0'}`} aria-busy={!storyLoaded}>
           {p.onStory && (
             <ModeCard
               icon={ScrollText}
@@ -227,7 +244,7 @@ export function Hub(p: HubProps) {
             title="Ranked PvP"
             line="Climb the ladder against real players"
             onClick={p.onRanked}
-            className={`${veteran ? 'order-1' : 'order-2'} border-transparent bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 shadow-[0_0_44px_rgba(139,92,246,0.4)]`}
+            className={`${veteran ? 'order-1' : 'order-2'} border-transparent bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:brightness-110 text-zinc-950 shadow-[0_0_44px_rgba(245,158,11,0.4)]`}
           />
           <div className="order-3 grid sm:grid-cols-2 gap-3">
             <ModeCard
@@ -235,7 +252,7 @@ export function Hub(p: HubProps) {
               title="Gauntlet"
               line="Beat a chain of decks in one run"
               onClick={p.onGauntlet}
-              className="bg-fuchsia-400/10 hover:bg-fuchsia-400/20 border-fuchsia-300/30 text-fuchsia-100"
+              className="bg-sky-400/10 hover:bg-sky-400/20 border-sky-300/30 text-sky-100"
             />
             <ModeCard
               icon={Play}
@@ -253,7 +270,7 @@ export function Hub(p: HubProps) {
           </p>
           <button
             onClick={p.onTutorial}
-            className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300"
           >
             <HelpCircle className="w-4 h-4" />
             How to play
@@ -269,7 +286,7 @@ export function Hub(p: HubProps) {
             <button
               key={t.title}
               onClick={t.onClick}
-              className="relative flex items-center gap-3 text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+              className="relative flex items-center gap-3 text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300"
             >
               <t.icon className={`w-5 h-5 shrink-0 ${t.tint}`} />
               <span className="min-w-0">
@@ -285,7 +302,7 @@ export function Hub(p: HubProps) {
           ))}
           <button
             onClick={p.onInvite}
-            className="col-span-2 flex items-center gap-3 text-left rounded-xl bg-emerald-400/[0.07] hover:bg-emerald-400/[0.12] border border-emerald-300/25 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="col-span-2 flex items-center gap-3 text-left rounded-xl bg-emerald-400/[0.07] hover:bg-emerald-400/[0.12] border border-emerald-300/25 px-3.5 py-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300"
           >
             <UserPlus className="w-5 h-5 shrink-0 text-emerald-300" />
             <span className="min-w-0">

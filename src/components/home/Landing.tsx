@@ -14,7 +14,7 @@ import { LORE_TAGLINE, FACTIONS } from "@/data/lore";
 import Link from "next/link";
 
 const PRIMARY_BTN =
-  "group flex items-center gap-2.5 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-300 hover:brightness-110 text-zinc-950 font-black px-8 py-4 rounded-2xl text-base transition cursor-pointer shadow-[0_0_44px_rgba(139,92,246,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300";
+  "group flex items-center gap-2.5 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:brightness-110 text-zinc-950 font-black px-8 py-4 rounded-2xl text-base transition cursor-pointer shadow-[0_0_44px_rgba(245,158,11,0.42)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
 const stats = [
   { value: CARDS_DATABASE.length, label: "cards to collect" },
@@ -81,16 +81,16 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
         {/* Hero */}
         <section className="grid lg:grid-cols-12 gap-10 items-center min-h-[64vh]">
           <div className="lg:col-span-6 space-y-6 order-2 lg:order-1">
-            <h1 className="text-5xl sm:text-7xl font-black tracking-tight leading-[1.0] -skew-x-3">
-              Three lanes.
+            <h1 className="text-5xl sm:text-7xl font-black tracking-tight leading-none -skew-x-3">
+              Six elements.
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-300 to-cyan-300">
-                Instant clashes.
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-300 to-orange-400">
+                 One shattered Cradle.
               </span>
             </h1>
             <p className="text-zinc-200 text-base max-w-md leading-relaxed italic">
               {LORE_TAGLINE}{" "}
-              <Link href="/lore" className="not-italic text-cyan-300 underline underline-offset-4 whitespace-nowrap">Read the story</Link>
+              <Link href="/lore" className="not-italic text-amber-300 underline underline-offset-4 whitespace-nowrap">Read the story</Link>
             </p>
             <p className="text-zinc-300/90 text-lg max-w-md leading-relaxed">
               A three-lane card battler on Solana. Win the lanes and drain your opponent&apos;s life points before round six.
@@ -105,7 +105,7 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
                 <button
                   onClick={onSignIn}
                   disabled={signingIn || !signInReady}
-                  className="flex items-center gap-2 bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/45 text-cyan-100 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer disabled:opacity-60"
+                  className="flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/25 text-zinc-50 font-bold px-5 py-4 rounded-2xl text-sm transition cursor-pointer disabled:opacity-60"
                 >
                   <KeyRound className="w-4 h-4" />
                   {signingIn ? "Waiting for signature…" : "Sign in with wallet"}
@@ -113,7 +113,7 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
               )}
               <button
                 onClick={onTutorial}
-                className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline px-2 py-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300"
+                className="flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white underline-offset-4 hover:underline px-2 py-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300"
               >
                 <HelpCircle className="w-4 h-4" />
                 How to play
@@ -190,9 +190,9 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
             {steps.map((s, i) => (
               <li
                 key={s.title}
-                className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 space-y-2 hover:border-violet-300/40 transition-colors"
+                className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 space-y-2 hover:border-amber-300/40 transition-colors"
               >
-                <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 text-zinc-950 font-black">
+                <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-zinc-950 font-black">
                   {i + 1}
                 </span>
                 <h3 className="font-bold pt-1">{s.title}</h3>
@@ -203,6 +203,20 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
         </section>
 
         {/* Element circle */}
+        {/* The world */}
+        <section className="mt-20 relative overflow-hidden rounded-3xl border border-white/10" aria-labelledby="world-title">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/story-map.webp" alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#05050d] via-[#05050d]/80 to-transparent" />
+          <div className="relative p-8 sm:p-12 max-w-xl space-y-4">
+            <h2 id="world-title" className="text-2xl sm:text-3xl font-black tracking-tight">A world to cross</h2>
+            <p className="text-zinc-300 leading-relaxed">
+              Play the Story solo: seven chapters, six realms, a boss in each, and an ending that is yours to choose.
+            </p>
+            <Link href="/lore#world" className="inline-block text-sm font-bold text-amber-300 underline underline-offset-4">Explore the world</Link>
+          </div>
+        </section>
+
         <section className="mt-20 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center" aria-labelledby="wheel-title">
           <div className="lg:col-span-5 space-y-4">
             <h2 id="wheel-title" className="text-2xl sm:text-3xl font-black tracking-tight">
@@ -255,7 +269,7 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
           <ul className="lg:col-span-8 grid sm:grid-cols-2 gap-3">
             {effects.map(({ icon: Icon, name, text }) => (
               <li key={name} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <span className="shrink-0 w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-300/25 text-violet-200 flex items-center justify-center">
+                <span className="shrink-0 w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-300/25 text-amber-200 flex items-center justify-center">
                   <Icon className="w-4 h-4" />
                 </span>
                 <div>
@@ -278,11 +292,11 @@ export function Landing({ signedInWallet, signingIn, signInReady, signInError, c
               </li>
             ))}
           </ul>
-          <Link href="/lore" className="inline-block mt-4 text-sm text-cyan-300 underline underline-offset-4">Read the full story</Link>
+          <Link href="/lore" className="inline-block mt-4 text-sm text-amber-300 underline underline-offset-4">Read the full story</Link>
         </section>
 
         {/* Closing call to action */}
-        <section className="mt-20 rounded-3xl border border-violet-300/25 bg-gradient-to-r from-violet-600/20 via-fuchsia-500/10 to-cyan-400/20 p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <section className="mt-20 rounded-3xl border border-amber-300/25 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-300/10 p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Your first match takes two minutes</h2>
             <p className="text-zinc-300/80 mt-1">No wallet needed to try it. Connect one to save decks and open packs.</p>

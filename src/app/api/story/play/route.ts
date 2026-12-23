@@ -4,6 +4,7 @@ import { getSessionWallet, unauthorized } from '@/lib/auth';
 import { resolveBattleRound, toBoardCard } from '@/lib/BattleEngine';
 import { grantCardStatements } from '@/lib/collection';
 import { cardById } from '@/lib/pvp';
+import { MAX_COPIES_OWNED, SHARD_VALUE } from '@/data/economy';
 import { CHAPTERS, STAR_BONUS_SHARDS, levelById, starsFor } from '@/data/story';
 import { applyRule } from '@/lib/storyRules';
 import { chapterDone, drawNext, fightToClient, loadFight, loadProgress, type StoryFightState } from '@/lib/story';
@@ -163,8 +164,13 @@ export async function POST(req: NextRequest) {
       ON CONFLICT DO NOTHING RETURNING chapter_id`;
     if (claim.length === 1) {
       try {
+        // Already at the copy limit? Then the card is paid as shards, and the player is told so.
+        const owned = await sql`SELECT quantity FROM player_cards WHERE wallet_address = ${wallet} AND card_id = ${chapter.rewardCard}`;
+        const rewardCard = cardById(chapter.rewardCard);
+        const atLimit = Number(owned[0]?.quantity ?? 0) >= MAX_COPIES_OWNED;
         await sql.transaction(grantCardStatements(wallet, [chapter.rewardCard]));
         summary.chapterCard = chapter.rewardCard;
+        if (atLimit && rewardCard) summary.chapterCardShards = SHARD_VALUE[rewardCard.rarity];
       } catch (err) {
         // The card could not be paid: release the claim so the next win tries again.
         console.error('story chapter reward failed', err);
